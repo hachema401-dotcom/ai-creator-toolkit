@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Creator Toolkit</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10121a;color:#f5f5f7;font-family:Arial,sans-serif}
+header{padding:28px 7%;background:#191c29;border-bottom:1px solid #303448}
+header h1{margin:0;color:#9c8cff}
+header p{color:#aaa}
+main{max-width:950px;margin:35px auto;padding:0 18px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:25px}
+button{background:#282b3b;color:white;border:0;padding:12px 16px;border-radius:8px;cursor:pointer}
+button.active,button.primary{background:#7865e8}
+section{display:none;background:#191c29;padding:24px;border-radius:12px}
+section.active{display:block}
+input,textarea{width:100%;padding:13px;margin:9px 0 17px;background:#10121a;color:white;border:1px solid #393d50;border-radius:8px}
+textarea{min-height:110px;resize:vertical}
+label{color:#c6c5d2;font-size:14px}
+h2{margin-top:0}
+.output{background:#10121a;padding:15px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:15px}
+.small{color:#999;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>AI Creator Toolkit</h1>
+<p>Your workspace for creating better AI videos.</p>
+</header>
+<main>
+<nav>
+<button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
+<button onclick="showTab('character',this)">Characters</button>
+<button onclick="showTab('script',this)">Script Builder</button>
+<button onclick="showTab('prompts',this)">Prompt Library</button>
+</nav>
+
+<section id="dashboard" class="active">
+<h2>Welcome, Creator!</h2>
+<p>Everything you need to organize your AI video projects.</p>
+<h3>Toolkit v1.0</h3>
+<p>Build characters, develop stories and organize video prompts.</p>
+<p class="small">Created by the AI Creator Toolkit open-source community.</p>
+</section>
+
+<section id="character">
+<h2>Character Creator</h2>
+<label>Character name</label>
+<input id="cname" placeholder="e.g. Sir Nibbles">
+<label>Appearance</label>
+<textarea id="appearance" placeholder="Describe your character..."></textarea>
+<label>Personality</label>
+<textarea id="personality" placeholder="Describe their personality..."></textarea>
+<button class="primary" onclick="makeCharacter()">Create Character Profile</button>
+<div id="characterOutput" class="output">Your character profile will appear here.</div>
+</section>
+
+<section id="script">
+<h2>Script Builder</h2>
+<label>Video topic</label>
+<input id="topic" placeholder="e.g. A hamster enters a luxury car dealership">
+<label>Opening hook</label>
+<input id="hook" placeholder="What grabs the viewer's attention?">
+<label>Story development</label>
+<textarea id="story" placeholder="What happens in the video?"></textarea>
+<label>Ending / payoff</label>
+<textarea id="ending" placeholder="How does the story end?"></textarea>
+<button class="primary" onclick="makeScript()">Build My Script</button>
+<div id="scriptOutput" class="output">Your script will appear here.</div>
+</section>
+
+<section id="prompts">
+<h2>Prompt Library</h2>
+<label>Prompt title</label>
+<input id="ptitle" placeholder="e.g. Dealership Scene">
+<label>Your AI video prompt</label>
+<textarea id="prompt" placeholder="Write or paste your prompt..."></textarea>
+<button class="primary" onclick="savePrompt()">Save Prompt</button>
+<div id="promptOutput" class="output">Your saved prompts will appear here.</div>
+</section>
+</main>
+<script>
+function showTab(id,button){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+button.classList.add('active');
+}
+function makeCharacter(){
+let name=document.getElementById('cname').value;
+let appearance=document.getElementById('appearance').value;
+let personality=document.getElementById('personality').value;
+let result=`CHARACTER: ${name}\n\nAPPEARANCE:\n${appearance}\n\nPERSONALITY:\n${personality}`;
+document.getElementById('characterOutput').textContent=result;
+}
+function makeScript(){
+let result=`VIDEO TOPIC:\n${topic.value}\n\nOPENING HOOK:\n${hook.value}\n\nSTORY:\n${story.value}\n\nENDING:\n${ending.value}`;
+document.getElementById('scriptOutput').textContent=result;
+}
+function savePrompt(){
+let title=document.getElementById('ptitle').value;
+let prompt=document.getElementById('prompt').value;
+if(!title||!prompt){alert('Please enter a title and prompt.');return;}
+let saved=JSON.parse(localStorage.getItem('savedPrompts')||'[]');
+saved.push({title,prompt});
+localStorage.setItem('savedPrompts',JSON.stringify(saved));
+renderPrompts();
+document.getElementById('ptitle').value='';
+document.getElementById('prompt').value='';
+}
+function renderPrompts(){
+let saved=JSON.parse(localStorage.getItem('savedPrompts')||'[]');
+document.getElementById('promptOutput').textContent=saved.length?
+saved.map((p,i)=>`${i+1}. ${p.title}\n${p.prompt}`).join('\n\n'):
+'No saved prompts yet.';
+}
+renderPrompts();
+</script>
+</body>
+</html>
