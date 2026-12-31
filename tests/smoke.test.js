@@ -170,3 +170,15 @@ test('deleting an episode or scene removes dependent records', () => {
   assert.match(app, /function deleteScene\(sceneId\)/);
   assert.match(app, /releaseStoreKey\]:readStore\(releaseStoreKey\)\.filter/);
 });
+
+test('creator save handlers keep forms open when storage rejects a write', () => {
+  const app = read('assets/js/app.js');
+  for (const expression of [
+    /if\(!writeCharacters\(characters\)\)return;document\.getElementById\('characterForm'\)/,
+    /if\(!writeEpisodes\(episodes\)\)return;document\.getElementById\('episodeForm'\)/,
+    /if\(!writeScenes\(scenes\)\)return;document\.getElementById\('sceneForm'\)/,
+    /if\(!writePrompts\(prompts\)\)return;document\.getElementById\('promptForm'\)/,
+    /if\(!writeStore\(assetStoreKey,items\)\)return;document\.getElementById\('assetForm'\)/,
+    /if\(!writeStore\(releaseStoreKey,items\)\)return;document\.getElementById\('releaseForm'\)/
+  ]) assert.match(app, expression);
+});
