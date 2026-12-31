@@ -20,6 +20,7 @@
 <button data-page="prompts"><span class="nav-icon">✧</span>Prompt Library</button>
 <button data-page="assets"><span class="nav-icon">▣</span>Production & Assets</button>
 <button data-page="publishing"><span class="nav-icon">↗</span>Publishing</button>
+<button data-page="assistant"><span class="nav-icon">✦</span>AI Assistant</button>
 <button data-page="developer"><span class="nav-icon">⌘</span>Developer Hub</button>
 </nav></div>
 <div class="side-bottom"><div class="version-card"><strong>Toolkit 2.0 · Foundation</strong><p>Your creative workspace, organized in one place.</p></div></div>
@@ -119,6 +120,25 @@
 <button class="primary" id="saveRelease">Save release</button> <button class="secondary" id="cancelRelease">Cancel</button></div>
 <div id="releaseList" class="storyboard-list"></div><p class="notice">The Publishing Center is a planning tracker. It does not connect to platforms or publish content automatically.</p>
 </section>
+<section class="page" id="page-assistant">
+<div class="heading-row"><div><div class="eyebrow">CREATIVE COPILOT</div><h1>AI Assistant</h1><p>Brainstorm, develop stories and improve production prompts with help from an AI model.</p></div></div>
+<div class="panel assistant-shell">
+<div class="assistant-status-row"><div><strong>Toolkit AI Assistant</strong><p>Designed to work with your projects, episodes, characters and storyboard.</p></div><span id="assistantConnectionStatus" class="assistant-status" role="status">Checking connection…</span></div>
+<div class="assistant-suggestions" aria-label="Suggested prompts">
+<button class="secondary" type="button" data-assistant-prompt="Give me three original short-form video ideas with strong opening hooks.">Generate video ideas</button>
+<button class="secondary" type="button" data-assistant-prompt="Help me improve the opening hook of my latest episode. Make it immediate and curiosity-driven.">Improve an episode hook</button>
+<button class="secondary" type="button" data-assistant-prompt="Help me turn a storyboard scene into a detailed, clear video-generation prompt.">Improve a scene prompt</button>
+<button class="secondary" type="button" data-assistant-prompt="Review my project structure and suggest the most useful next production steps.">Review my workflow</button>
+</div>
+<div id="assistantMessages" class="assistant-messages" aria-live="polite" aria-relevant="additions"><div class="assistant-message assistant-message-ai"><strong>AI Assistant</strong><p>Hi! I can help with story ideas, hooks, characters, scene direction and production prompts. Connect a secure AI backend to start a conversation.</p></div></div>
+<form id="assistantForm" class="assistant-composer">
+<label class="assistant-context-toggle"><input id="assistantIncludeContext" type="checkbox"> Include a summary of my workspace in this message</label>
+<textarea id="assistantInput" maxlength="4000" rows="3" placeholder="Ask for a story idea, a stronger hook, a scene prompt..." aria-label="Message for AI Assistant"></textarea>
+<div class="assistant-compose-footer"><span>Maximum 4,000 characters. Workspace context is optional and off by default.</span><button class="primary" id="assistantSend" type="submit">Send message →</button></div>
+</form>
+<p class="notice">The assistant interface is ready, but live AI replies require a secure backend. Provider API keys must stay on the server, never in this public website.</p>
+</div>
+</section>
 <section class="page" id="page-developer">
 <div class="heading-row"><div><div class="eyebrow">EXTENSIBILITY & DATA</div><h1>Developer Hub</h1><p>Understand the workspace data and safely back up or move your work.</p></div></div>
 <div class="dashboard-grid">
@@ -135,7 +155,9 @@
 </div>
 </div>
 <script src="assets/js/services/storage.js" defer></script>
+<script src="assets/js/config.js" defer></script>
 <script src="assets/js/services/api-client.js" defer></script>
+<script src="assets/js/services/assistant-client.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 </body>
 </html>

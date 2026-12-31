@@ -237,3 +237,43 @@ test('dashboard workflow attention identifies unfinished steps and offers naviga
   assert.match(app, /renderWorkflowAttention\(\)/);
   assert.match(css, /\.workflow-item/);
 });
+
+test('AI assistant page is connected to navigation and keeps workspace sharing opt-in', () => {
+  const html = read('index.html'), app = read('assets/js/app.js'), css = read('assets/css/app.css');
+  assert.ok(html.includes('data-page="assistant"'));
+  assert.ok(html.includes('id="page-assistant"'));
+  assert.ok(html.includes('id="assistantIncludeContext" type="checkbox"'));
+  assert.ok(html.includes('assets/js/services/assistant-client.js'));
+  assert.ok(app.includes('function buildAssistantContext()'));
+  assert.ok(app.includes('buildAssistantContext():null'));
+  assert.ok(app.includes('window.ToolkitAssistant.sendMessage'));
+  assert.ok(css.includes('.assistant-messages'));
+});
+
+test('assistant client sends only the message and optional context to the secure backend', async () => {
+  let captured;
+  const window = { ToolkitApi: { isConfigured: true, request: async (path, options) => { captured = { path, options }; return { reply: 'A useful creative suggestion.' }; } } };
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window });
+  const reply = await window.ToolkitAssistant.sendMessage('  Help with a video hook  ', { projects: [] });
+  assert.equal(reply, 'A useful creative suggestion.');
+  assert.equal(captured.path, '/assistant/chat');
+  assert.equal(captured.options.method, 'POST');
+  assert.equal(captured.options.body.message, 'Help with a video hook');
+  assert.deepEqual(JSON.parse(JSON.stringify(captured.options.body.context)), { projects: [] });
+});
+
+test('assistant client rejects empty, oversized and unconfigured requests', async () => {
+  const unconfigured = { ToolkitApi: { isConfigured: false } };
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window: unconfigured });
+  await assert.rejects(unconfigured.ToolkitAssistant.sendMessage('hello'), /not configured/);
+  const configured = { ToolkitApi: { isConfigured: true, request: async () => ({ reply: 'ok' }) } };
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window: configured });
+  await assert.rejects(configured.ToolkitAssistant.sendMessage('   '), /Enter a message/);
+  await assert.rejects(configured.ToolkitAssistant.sendMessage('x'.repeat(4001)), /4,000 characters/);
+});
+
+test('assistant client rejects malformed backend replies', async () => {
+  const window = { ToolkitApi: { isConfigured: true, request: async () => ({ answer: 'wrong field' }) } };
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window });
+  await assert.rejects(window.ToolkitAssistant.sendMessage('hello'), /invalid response/);
+});
