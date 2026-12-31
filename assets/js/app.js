@@ -14,7 +14,7 @@ function writeCharacters(items){return writeArray(characterStoreKey,items)}
 function readProjects(){return readArray(storeKey)}
 function writeProjects(items){return writeArray(storeKey,items)}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function goTo(page){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page)});const target=document.getElementById('page-'+page);if(target)target.classList.add('active');document.getElementById('breadcrumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);window.scrollTo({top:0,behavior:'smooth'});if(page==='dashboard')renderDashboard();if(page==='projects')renderProjects();if(page==='characters'){populateProjectOptions();renderCharacters()}if(page==='episodes'){populateEpisodeOptions();renderEpisodes()}if(page==='storyboard')renderStoryboard();if(page==='prompts')renderPrompts();if(page==='assets'){fillEpisodeSelect('assetEpisode',true);renderAssets()}if(page==='publishing'){fillEpisodeSelect('releaseEpisode',false);renderReleases()}}
+function goTo(page){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page)});const target=document.getElementById('page-'+page);if(target)target.classList.add('active');document.getElementById('breadcrumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);window.scrollTo({top:0,behavior:'smooth'});if(page==='dashboard')renderDashboard();if(page==='projects')renderProjects();if(page==='characters'){populateProjectOptions();renderCharacters()}if(page==='episodes'){populateEpisodeOptions();renderEpisodes()}if(page==='storyboard')renderStoryboard();if(page==='prompts')renderPrompts();if(page==='assets'){fillEpisodeSelect('assetEpisode',true);renderAssets()}if(page==='publishing'){fillEpisodeSelect('releaseEpisode',false);renderReleases()}if(page==='assistant')renderAssistantStatus()}
 document.querySelectorAll('[data-page]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.page)})});
 document.querySelectorAll('[data-go]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.go)})});
 const form=document.getElementById('projectForm');
@@ -106,5 +106,47 @@ const workspaceStores={projects:storeKey,characters:characterStoreKey,episodes:e
 document.getElementById('exportWorkspace').addEventListener('click',function(){const data={app:'AI Creator Toolkit',version:2,exportedAt:new Date().toISOString(),data:{}};Object.keys(workspaceStores).forEach(function(k){data.data[k]=readStore(workspaceStores[k])});downloadWorkspaceJson('ai-creator-toolkit-backup.json',JSON.stringify(data,null,2));document.getElementById('backupMessage').textContent='Backup exported. Keep this JSON file somewhere safe.'});
 document.getElementById('importWorkspaceButton').addEventListener('click',function(){document.getElementById('importWorkspaceFile').click()});
 document.getElementById('importWorkspaceFile').addEventListener('change',function(){const file=this.files&&this.files[0];if(!file)return;const input=this;const message=document.getElementById('backupMessage');if(file.size>5*1024*1024){message.textContent='This backup is larger than the 5 MB import limit.';input.value='';return}const reader=new FileReader();reader.onload=function(){try{const parsed=JSON.parse(reader.result);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('Invalid backup format.');const entries={};Object.keys(workspaceStores).forEach(function(k){if(Object.prototype.hasOwnProperty.call(parsed.data,k)){window.ToolkitStorage.validateRecordArray(parsed.data[k],k);entries[workspaceStores[k]]=parsed.data[k]}});if(!Object.keys(entries).length)throw new Error('No recognized toolkit records found.');if(!window.confirm('Import this backup? Existing data for included sections will be replaced. Export a backup first if you need to keep it.'))return;window.ToolkitStorage.replaceArrays(entries);renderProjects();renderDashboard();renderCharacters();renderEpisodes();renderStoryboard();renderPrompts();renderAssets();renderReleases();message.textContent='Backup imported and validated successfully.'}catch(e){message.textContent='Could not import this file: '+e.message}};reader.onerror=function(){message.textContent='Could not read this backup file.'};reader.readAsText(file);input.value=''});
+
+
+/* AI Assistant: backend-only model calls and opt-in workspace context. */
+function renderAssistantStatus(){
+ const status=document.getElementById('assistantConnectionStatus');if(!status)return;
+ const connected=Boolean(window.ToolkitApi&&window.ToolkitApi.isConfigured);
+ status.textContent=connected?'Backend configured · ready to chat':'Not connected · secure backend required';
+ status.classList.toggle('assistant-status-ready',connected);
+}
+function appendAssistantMessage(role,message){
+ const area=document.getElementById('assistantMessages'),article=document.createElement('article');
+ article.className='assistant-message '+(role==='assistant'?'assistant-message-ai':role==='user'?'assistant-message-user':'assistant-message-system');
+ const label=document.createElement('strong'),body=document.createElement('p');
+ label.textContent=role==='assistant'?'AI Assistant':role==='user'?'You':'Toolkit';body.textContent=String(message);
+ article.appendChild(label);article.appendChild(body);area.appendChild(article);area.scrollTop=area.scrollHeight;
+}
+function assistantClip(value,max){return String(value||'').slice(0,max)}
+function buildAssistantContext(){
+ return {
+  projects:readProjects().slice(0,12).map(function(p){return {id:p.id,name:assistantClip(p.name,100),description:assistantClip(p.description,240)}}),
+  characters:readCharacters().slice(0,12).map(function(c){return {name:assistantClip(c.name,100),role:assistantClip(c.role,100),appearance:assistantClip(c.appearance,350),personality:assistantClip(c.personality,350),projectId:c.projectId||''}}),
+  episodes:readEpisodes().slice(0,15).map(function(e){return {title:assistantClip(e.title,120),number:e.number||'',status:assistantClip(e.status,50),hook:assistantClip(e.hook,350),story:assistantClip(e.story,500),ending:assistantClip(e.ending,350),projectId:e.projectId||'',characterId:e.characterId||''}}),
+  scenes:readScenes().slice(0,25).map(function(s){return {number:s.number||'',title:assistantClip(s.title,120),shot:assistantClip(s.shot,60),visual:assistantClip(s.visual,350),action:assistantClip(s.action,350),camera:assistantClip(s.camera,300),dialogue:assistantClip(s.dialogue,250),prompt:assistantClip(s.prompt,700),episodeId:s.episodeId||''}}),
+  prompts:readPrompts().slice(0,12).map(function(p){return {title:assistantClip(p.title,120),category:assistantClip(p.category,80),body:assistantClip(p.body,500),notes:assistantClip(p.notes,180)}})
+ };
+}
+let assistantBusy=false;
+async function sendAssistantMessage(message){
+ const text=String(message||'').trim();if(!text||assistantBusy)return;
+ if(!window.ToolkitApi||!window.ToolkitApi.isConfigured){appendAssistantMessage('system','The AI backend is not connected yet. The interface is ready, but a secure server endpoint must be configured before real AI replies can be enabled.');renderAssistantStatus();return}
+ const context=document.getElementById('assistantIncludeContext').checked?buildAssistantContext():null;
+ appendAssistantMessage('user',text);
+ const send=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
+ assistantBusy=true;send.disabled=true;send.textContent='Thinking…';
+ try{const reply=await window.ToolkitAssistant.sendMessage(text,context);appendAssistantMessage('assistant',reply)}
+ catch(error){appendAssistantMessage('system','I could not get a reply: '+error.message)}
+ finally{assistantBusy=false;send.disabled=false;send.textContent='Send message →';input.focus()}
+}
+document.getElementById('assistantForm').addEventListener('submit',function(event){
+ event.preventDefault();const input=document.getElementById('assistantInput'),message=input.value.trim();if(!message)return;input.value='';sendAssistantMessage(message);
+});
+document.querySelectorAll('[data-assistant-prompt]').forEach(function(button){button.addEventListener('click',function(){const input=document.getElementById('assistantInput');input.value=button.dataset.assistantPrompt;input.focus()})});
 
 renderAssets();renderReleases();
