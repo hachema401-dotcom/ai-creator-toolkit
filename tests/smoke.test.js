@@ -208,3 +208,16 @@ test('navigation refreshes dashboard and every data-driven workspace', () => {
     "if(page==='prompts')renderPrompts()"
   ]) assert.ok(navigation.includes(refresh), 'navigation must refresh ' + refresh);
 });
+
+
+test('project intelligence reports linked production counts and published-episode progress', () => {
+  const app = read('assets/js/app.js');
+  const css = read('assets/css/app.css');
+  assert.match(app, /function getProjectMetrics\(projectId\)/);
+  assert.match(app, /status\|\|''\)\.toLowerCase\(\)==='published'/);
+  assert.match(app, /metrics\.episodes/);
+  assert.match(app, /metrics\.scenes/);
+  assert.match(app, /metrics\.assets/);
+  assert.match(app, /role="progressbar"/);
+  assert.match(css, /\.project-progress-track/);
+});
