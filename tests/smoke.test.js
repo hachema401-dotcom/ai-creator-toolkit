@@ -221,3 +221,19 @@ test('project intelligence reports linked production counts and published-episod
   assert.match(app, /role="progressbar"/);
   assert.match(css, /\.project-progress-track/);
 });
+
+
+test('dashboard workflow attention identifies unfinished steps and offers navigation actions', () => {
+  const app = read('assets/js/app.js');
+  const html = read('index.html');
+  const css = read('assets/css/app.css');
+  assert.match(html, /id="workflowAttention"/);
+  assert.match(app, /function getWorkflowAttention\(\)/);
+  assert.match(app, /missingScenes/);
+  assert.match(app, /missingPrompts/);
+  assert.match(app, /unfinishedAssets/);
+  assert.match(app, /unfinishedReleases/);
+  assert.match(app, /data-attention-go=/);
+  assert.match(app, /renderWorkflowAttention\(\)/);
+  assert.match(css, /\.workflow-item/);
+});
