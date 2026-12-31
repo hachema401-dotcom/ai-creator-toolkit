@@ -60,7 +60,7 @@ test('storage adapter reads, validates, and writes record arrays', () => {
   vm.runInNewContext(read('assets/js/services/storage.js'), { window, console });
   const storage = window.ToolkitStorage;
 
-  assert.deepEqual(storage.readArray('empty'), []);
+  assert.equal(JSON.stringify(storage.readArray('empty')), '[]');
   assert.equal(storage.writeArray('projects', [{ id: 'p1', name: 'Demo' }]), true);
   assert.equal(JSON.parse(values.get('projects'))[0].name, 'Demo');
   assert.throws(() => storage.validateRecordArray([{ name: 'Missing ID' }], 'projects'), /valid ID/);
