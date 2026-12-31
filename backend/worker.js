@@ -19,6 +19,7 @@ function corsHeaders(origin, env) {
   if (!allowed || origin !== allowed) return null;
   return {
     "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
