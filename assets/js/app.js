@@ -18,8 +18,6 @@ function goTo(page){document.querySelectorAll('.page').forEach(function(p){p.cla
 document.querySelectorAll('[data-page]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.page)})});
 document.querySelectorAll('[data-go]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.go)})});
 const form=document.getElementById('projectForm');
-document.getElementById('showProjectForm').addEventListener('click',function(){form.classList.remove('hidden');document.getElementById('projectName').focus()});
-document.getElementById('cancelProject').addEventListener('click',function(){form.classList.add('hidden')});
 function resetProjectForm(){editingProjectId=null;document.getElementById('projectFormTitle').textContent='Create a project';document.getElementById('saveProject').textContent='Create project';document.getElementById('projectName').value='';document.getElementById('projectDescription').value=''}
 function openProjectForm(project){resetProjectForm();if(project){editingProjectId=project.id;document.getElementById('projectFormTitle').textContent='Edit project';document.getElementById('saveProject').textContent='Update project';document.getElementById('projectName').value=project.name||'';document.getElementById('projectDescription').value=project.description||''}form.classList.remove('hidden');document.getElementById('projectName').focus()}
 document.getElementById('showProjectForm').addEventListener('click',function(){openProjectForm(null)});
