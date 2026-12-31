@@ -1,0 +1,6 @@
+name = "ai-creator-toolkit-assistant"
+main = "backend/worker.js"
+compatibility_date = "2026-12-31"
+
+# Configure APP_ORIGIN and AI_MODEL as Worker variables in the dashboard.
+# Add AI_API_KEY as a Worker secret. Never commit provider secrets here.
