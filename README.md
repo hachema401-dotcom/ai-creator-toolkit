@@ -14,6 +14,7 @@ AI Creator Toolkit keeps a video project organized from the first idea through p
 - **Episodes** — episode outlines with hooks, story development, endings, and production status.
 - **Storyboard** — numbered scenes with shot type, visual direction, character action, camera direction, dialogue, duration, and generation prompt.
 - **Prompt Library** — save, search, filter, copy, and export reusable prompts.
+- **AI Assistant** — a creator-focused chat interface with suggested workflows and optional, limited workspace context. Live replies require a configured secure backend.
 - **Production & Assets** — track generated media and link assets to episodes and scenes.
 - **Publishing Center** — plan platforms, release dates, statuses, and published links.
 - **Developer Hub** — export and import a workspace backup as JSON.
@@ -38,10 +39,12 @@ No package installation is required for the application.
 - `assets/css/app.css` — visual design and responsive layout.
 - `assets/js/app.js` — UI behavior and creator workflows.
 - `assets/js/services/storage.js` — browser persistence and backup validation.
-- `assets/js/services/api-client.js` — future backend request boundary.
+- `assets/js/config.js` — public backend URL configuration (no secrets).
+- `assets/js/services/api-client.js` — secure backend request boundary.
+- `assets/js/services/assistant-client.js` — validates assistant messages and calls the backend chat endpoint.
 - `tests/smoke.test.js` — automated source and service tests.
 
-The API client is only an integration boundary. No live AI model, cloud database, authentication system, or publishing provider is connected yet. A production backend must keep provider credentials server-side and enforce authentication, authorization, validation, and rate limits.
+The AI Assistant UI and provider-neutral client are in place, but no live AI model is connected yet. Configure apiBaseUrl in assets/js/config.js with your backend URL. The backend must implement POST /assistant/chat and return JSON with a non-empty reply string. It must keep provider credentials server-side, authenticate users, validate input, enforce rate limits, and handle model-provider calls. Workspace context is off by default and only a limited summary is sent when the user opts in. No cloud database, authentication system, or publishing provider is connected yet. A production backend must keep provider credentials server-side and enforce authentication, authorization, validation, and rate limits.
 
 ## Run automated tests
 
