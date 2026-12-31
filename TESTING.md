@@ -17,5 +17,6 @@ The suite checks:
 - Backup validation and rollback after a simulated storage failure.
 - Project edit/delete controls and dependency-safe project, episode, and scene cleanup.
 - API client configuration, path validation, JSON requests, and cookie credentials.
+- Stylesheet selector integrity and project-form event-listener uniqueness.
 
 These are automated source and service tests. They do not replace testing the interface in real desktop and mobile browsers.
