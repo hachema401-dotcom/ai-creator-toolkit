@@ -84,3 +84,30 @@
 .workflow-item button{flex:0 0 auto;min-height:34px}
 .workflow-clear{padding:14px;background:#171927;border:1px solid var(--line);border-radius:9px}
 @media(max-width:620px){.workflow-item{align-items:flex-start;flex-direction:column}.workflow-item button{width:100%}}
+
+/* AI Assistant workspace */
+.assistant-shell{display:grid;gap:16px}
+.assistant-status-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.assistant-status-row strong{font-size:14px;color:#f0edff}
+.assistant-status-row p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.assistant-status{font-size:10px;color:#f2c77d;background:#302718;border:1px solid #59452b;border-radius:20px;padding:7px 10px;white-space:nowrap}
+.assistant-status-ready{color:#a7e6c2;background:#193126;border-color:#28563f}
+.assistant-suggestions{display:flex;flex-wrap:wrap;gap:8px}
+.assistant-suggestions button{font-size:11px}
+.assistant-messages{display:grid;gap:10px;min-height:230px;max-height:430px;overflow-y:auto;padding:14px;background:#11131f;border:1px solid var(--line);border-radius:10px}
+.assistant-message{max-width:88%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#1b1e2e;justify-self:start}
+.assistant-message strong{display:block;font-size:10px;color:#c9baff;margin-bottom:5px}
+.assistant-message p{font-size:12px;line-height:1.55;color:#e2e1ec;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-message-user{justify-self:end;background:#292341;border-color:#55427c}
+.assistant-message-user strong{color:#e0d2ff}
+.assistant-message-system{max-width:100%;background:#29251e;border-color:#51442d}
+.assistant-message-system strong{color:#f0cd91}
+.assistant-composer{display:grid;gap:10px}
+.assistant-context-toggle{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.assistant-context-toggle input{accent-color:var(--purple)}
+.assistant-composer textarea{width:100%;min-height:82px;resize:vertical;background:#11131f;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:12px;font:inherit;font-size:12px}
+.assistant-composer textarea:focus{outline:2px solid var(--purple);outline-offset:1px}
+.assistant-compose-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.assistant-compose-footer span{font-size:10px;color:var(--muted)}
+.assistant-compose-footer button:disabled{opacity:.6;cursor:wait}
+@media(max-width:620px){.assistant-status-row,.assistant-compose-footer{align-items:flex-start;flex-direction:column}.assistant-status{white-space:normal}.assistant-compose-footer button{width:100%}.assistant-message{max-width:100%}}
