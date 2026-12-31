@@ -62,3 +62,13 @@
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+
+/* Project-level production intelligence */
+.project-metrics{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 10px}
+.project-metrics span{font-size:10px;color:#c9c9dc;background:#202235;border:1px solid var(--line);border-radius:20px;padding:5px 8px}
+.project-progress{margin:10px 0 4px}
+.project-progress-label{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--muted);margin-bottom:7px}
+.project-progress-label strong{color:#e4ddff;font-weight:600}
+.project-progress-track{height:7px;border-radius:20px;background:#292b40;overflow:hidden}
+.project-progress-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#7961dc,#b39aff);transition:width .2s ease}
