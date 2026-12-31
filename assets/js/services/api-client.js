@@ -27,9 +27,18 @@
       credentials: 'include',
       mode: 'cors'
     });
-    if (!response.ok) throw new Error('Backend request failed with status ' + response.status + '.');
     if (response.status === 204) return null;
-    return response.json();
+    let data;
+    try { data = await response.json(); }
+    catch (error) {
+      if (!response.ok) throw new Error('The backend returned an unreadable error (HTTP ' + response.status + ').');
+      throw new Error('The backend returned an invalid response.');
+    }
+    if (!response.ok) {
+      const message = data && typeof data.error === 'string' ? data.error : '';
+      throw new Error(message || ('Backend request failed with status ' + response.status + '.'));
+    }
+    return data;
   }
   root.ToolkitApi = Object.freeze({isConfigured: Boolean(baseUrl), request: request});
 })(window);
