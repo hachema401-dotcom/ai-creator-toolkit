@@ -4,7 +4,7 @@ The project includes a dependency-free smoke and service test suite using Node.j
 
 ## Run the tests
 
-From the repository root, with Node.js 18 or newer:
+From the repository root, with Node.js 20 or newer:
 
 ```bash
 node --test tests/smoke.test.js
