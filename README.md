@@ -8,7 +8,7 @@ AI Creator Toolkit keeps a video project organized from the first idea through p
 
 ### Creator workspace
 
-- **Dashboard** — overview of projects, characters, and episodes.
+- **Dashboard** — live counts for projects, characters, episodes, scenes, prompts, and production assets.
 - **Projects** — create, edit, and delete video series; deleting a project safely removes its linked characters, episodes, scenes, assets, and release records after confirmation. Deleting an episode or scene also removes its dependent records.
 - **Characters** — reusable character profiles with appearance, personality, and project assignment.
 - **Episodes** — episode outlines with hooks, story development, endings, and production status.
