@@ -15,6 +15,7 @@ The suite checks:
 - Unique HTML IDs and application DOM references.
 - Storage adapter validation and persistence behavior.
 - Backup validation and rollback after a simulated storage failure.
+- Project edit/delete controls and dependency-safe project, episode, and scene cleanup.
 - API client configuration, path validation, JSON requests, and cookie credentials.
 
 These are automated source and service tests. They do not replace testing the interface in real desktop and mobile browsers.
