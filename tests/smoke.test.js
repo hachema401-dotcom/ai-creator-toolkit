@@ -182,3 +182,15 @@ test('creator save handlers keep forms open when storage rejects a write', () =>
     /if\(!writeStore\(releaseStoreKey,items\)\)return;document\.getElementById\('releaseForm'\)/
   ]) assert.match(app, expression);
 });
+
+test('dashboard exposes live counts for the full creator workflow', () => {
+  const html = read('index.html');
+  const app = read('assets/js/app.js');
+  for (const id of ['projectCount', 'characterCount', 'episodeCount', 'sceneCount', 'promptCount', 'assetCount']) {
+    assert.match(html, new RegExp('id="' + id + '"'));
+    assert.match(app, new RegExp("getElementById\\('" + id + "'\\)\\.textContent="));
+  }
+  assert.match(app, /readScenes\(\)\.length/);
+  assert.match(app, /readPrompts\(\)\.length/);
+  assert.match(app, /readStore\(assetStoreKey\)\.length/);
+});
