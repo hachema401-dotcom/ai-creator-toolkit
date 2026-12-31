@@ -2,8 +2,8 @@ const storeKey='aiCreatorToolkit.projects.v2';
 const characterStoreKey='aiCreatorToolkit.characters.v2';
 const episodeStoreKey='aiCreatorToolkit.episodes.v2';
 let editingEpisodeId=null;
-function readArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[]}catch(error){console.warn('Could not read toolkit data:',key,error);return []}}
-function writeArray(key,items){try{if(!Array.isArray(items))throw new Error('Expected a list of records.');localStorage.setItem(key,JSON.stringify(items));return true}catch(error){console.error('Could not save toolkit data:',key,error);window.alert('Your changes could not be saved. Your browser storage may be full or unavailable. Export a backup and free some storage space, then try again.');return false}}
+function readArray(key){return window.ToolkitStorage.readArray(key)}
+function writeArray(key,items){return window.ToolkitStorage.writeArray(key,items)}
 function safeHttpUrl(value){if(!value)return '';try{const url=new URL(value,window.location.href);return ['http:','https:'].includes(url.protocol)?url.href:''}catch(error){return ''}}
 function readEpisodes(){return readArray(episodeStoreKey)}
 function writeEpisodes(items){return writeArray(episodeStoreKey,items)}
