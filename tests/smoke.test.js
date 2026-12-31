@@ -280,13 +280,13 @@ test('assistant client rejects malformed backend replies', async () => {
 
 test('stylesheet contains real line breaks and keeps asset selectors reachable', () => {
   const css = read('assets/css/app.css');
-  assert.doesNotMatch(css, /\\\\n/);
-  assert.match(css, /\\.asset-link\\s*\\{/);
-  assert.match(css, /\\.record-toolbar\\s*\\{/);
+  assert.doesNotMatch(css, /\\n/);
+  assert.match(css, /\.asset-link\s*\{/);
+  assert.match(css, /\.record-toolbar\s*\{/);
 });
 
 test('project form controls have one event listener each', () => {
   const app = read('assets/js/app.js');
-  assert.equal((app.match(/getElementById\\('showProjectForm'\\)\\.addEventListener/g) || []).length, 1);
-  assert.equal((app.match(/getElementById\\('cancelProject'\\)\\.addEventListener/g) || []).length, 1);
+  assert.equal((app.match(/getElementById\('showProjectForm'\)\.addEventListener/g) || []).length, 1);
+  assert.equal((app.match(/getElementById\('cancelProject'\)\.addEventListener/g) || []).length, 1);
 });
