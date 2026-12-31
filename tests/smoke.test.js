@@ -162,3 +162,11 @@ test('project records expose edit and dependency-safe deletion actions', () => {
   assert.match(app, /window\.ToolkitStorage\.replaceArrays\(entries\)/);
   assert.match(app, /episodeIds\.has\(scene\.episodeId\)/);
 });
+
+test('deleting an episode or scene removes dependent records', () => {
+  const app = read('assets/js/app.js');
+  assert.match(app, /function deleteEpisode\(episodeId\)/);
+  assert.match(app, /sceneIds\.has\(asset\.sceneId\)/);
+  assert.match(app, /function deleteScene\(sceneId\)/);
+  assert.match(app, /releaseStoreKey\]:readStore\(releaseStoreKey\)\.filter/);
+});
