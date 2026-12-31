@@ -151,3 +151,14 @@ test('API client sends JSON with cookie credentials when configured', async () =
   assert.equal(captured.options.headers.get('Content-Type'), 'application/json');
   assert.equal(captured.options.body, JSON.stringify({ check: true }));
 });
+
+test('project records expose edit and dependency-safe deletion actions', () => {
+  const app = read('assets/js/app.js');
+  const html = read('index.html');
+  assert.match(html, /id="projectFormTitle"/);
+  assert.match(app, /data-edit-project=/);
+  assert.match(app, /data-delete-project=/);
+  assert.match(app, /function deleteProject\(projectId\)/);
+  assert.match(app, /window\.ToolkitStorage\.replaceArrays\(entries\)/);
+  assert.match(app, /episodeIds\.has\(scene\.episodeId\)/);
+});
