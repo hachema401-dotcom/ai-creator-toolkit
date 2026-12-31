@@ -1,123 +1,141 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10111b">
 <title>AI Creator Toolkit</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#10121a;color:#f5f5f7;font-family:Arial,sans-serif}
-header{padding:28px 7%;background:#191c29;border-bottom:1px solid #303448}
-header h1{margin:0;color:#9c8cff}
-header p{color:#aaa}
-main{max-width:950px;margin:35px auto;padding:0 18px}
-nav{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:25px}
-button{background:#282b3b;color:white;border:0;padding:12px 16px;border-radius:8px;cursor:pointer}
-button.active,button.primary{background:#7865e8}
-section{display:none;background:#191c29;padding:24px;border-radius:12px}
-section.active{display:block}
-input,textarea{width:100%;padding:13px;margin:9px 0 17px;background:#10121a;color:white;border:1px solid #393d50;border-radius:8px}
-textarea{min-height:110px;resize:vertical}
-label{color:#c6c5d2;font-size:14px}
-h2{margin-top:0}
-.output{background:#10121a;padding:15px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:15px}
-.small{color:#999;font-size:13px}
-</style>
+<link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
-<header>
-<h1>AI Creator Toolkit</h1>
-<p>Your workspace for creating better AI videos.</p>
-</header>
-<main>
-<nav>
-<button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
-<button onclick="showTab('character',this)">Characters</button>
-<button onclick="showTab('script',this)">Script Builder</button>
-<button onclick="showTab('prompts',this)">Prompt Library</button>
-</nav>
-
-<section id="dashboard" class="active">
-<h2>Welcome, Creator!</h2>
-<p>Everything you need to organize your AI video projects.</p>
-<h3>Toolkit v1.0</h3>
-<p>Build characters, develop stories and organize video prompts.</p>
-<p class="small">Created by the AI Creator Toolkit open-source community.</p>
+<div class="app">
+<aside class="sidebar">
+<div class="brand"><div class="brand-mark">✦</div><div><div class="brand-name">AI Creator Toolkit</div><div class="brand-sub">CREATOR WORKSPACE</div></div></div>
+<div><div class="nav-label">WORKSPACE</div><nav class="nav" aria-label="Main navigation">
+<button class="active" data-page="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
+<button data-page="projects"><span class="nav-icon">▦</span>Projects</button>
+<button data-page="characters"><span class="nav-icon">♙</span>Characters</button>
+<button data-page="episodes"><span class="nav-icon">▤</span>Episodes</button>
+<button data-page="storyboard"><span class="nav-icon">▧</span>Storyboard</button>
+<button data-page="prompts"><span class="nav-icon">✧</span>Prompt Library</button>
+<button data-page="assets"><span class="nav-icon">▣</span>Production & Assets</button>
+<button data-page="publishing"><span class="nav-icon">↗</span>Publishing</button>
+<button data-page="developer"><span class="nav-icon">⌘</span>Developer Hub</button>
+</nav></div>
+<div class="side-bottom"><div class="version-card"><strong>Toolkit 2.0 · Foundation</strong><p>Your creative workspace, organized in one place.</p></div></div>
+</aside>
+<div class="main">
+<header class="topbar"><div class="crumb">Workspace <span style="color:#626680"> / </span> <strong id="breadcrumb">Dashboard</strong></div><div class="top-right"><span class="status">● Local workspace</span><div class="avatar">AC</div></div></header>
+<main class="content">
+<section class="page active" id="page-dashboard">
+<div class="heading-row"><div><div class="eyebrow">YOUR CREATIVE HQ</div><h1>Dashboard</h1><p>A clear view of your AI video production workspace.</p></div><button class="primary" data-go="projects">＋ New project</button></div>
+<div class="welcome"><div class="eyebrow">WELCOME TO YOUR WORKSPACE</div><h2>Turn your next idea into a story.</h2><p>Plan projects, build memorable characters, structure episodes and keep every production prompt organized.</p><button class="primary" data-go="projects">Create your first project&nbsp; →</button></div>
+<div class="stats">
+<div class="stat"><div class="stat-top"><span>PROJECTS</span><span class="stat-icon">▦</span></div><div class="stat-number" id="projectCount">0</div><div class="stat-note">Your creative projects</div></div>
+<div class="stat"><div class="stat-top"><span>CHARACTERS</span><span class="stat-icon">♙</span></div><div class="stat-number" id="characterCount">0</div><div class="stat-note">Characters in your library</div></div>
+<div class="stat"><div class="stat-top"><span>EPISODES</span><span class="stat-icon">▤</span></div><div class="stat-number" id="episodeCount">0</div><div class="stat-note">Stories in development</div></div>
+<div class="stat"><div class="stat-top"><span>SCENES</span><span class="stat-icon">▧</span></div><div class="stat-number" id="sceneCount">0</div><div class="stat-note">Storyboard scenes planned</div></div>
+<div class="stat"><div class="stat-top"><span>PROMPTS</span><span class="stat-icon">✧</span></div><div class="stat-number" id="promptCount">0</div><div class="stat-note">Reusable prompts saved</div></div>
+<div class="stat"><div class="stat-top"><span>ASSETS</span><span class="stat-icon">▣</span></div><div class="stat-number" id="assetCount">0</div><div class="stat-note">Production records tracked</div></div>
+</div>
+<div class="panel workflow-panel"><div class="panel-head"><h3>Next steps</h3><span>WORKFLOW CHECK</span></div><div id="workflowAttention" class="workflow-attention" aria-live="polite"><p>Checking your workspace…</p></div></div>
+<div class="dashboard-grid">
+<div class="panel"><div class="panel-head"><h3>Recent projects</h3><span id="recentLabel">YOUR WORK</span></div><div id="recentProjects" class="empty"><div class="empty-icon">✦</div><strong>Your workspace starts here</strong><p>Create a project to give your ideas a home.</p><button class="secondary" data-go="projects">Explore projects</button></div></div>
+<div class="panel"><div class="panel-head"><h3>Quick access</h3><span>GET STARTED</span></div><div class="quick-grid">
+<button class="quick" data-go="projects"><span class="quick-icon">▦</span><b>Projects</b><small>Organize your ideas</small></button>
+<button class="quick" data-go="characters"><span class="quick-icon">♙</span><b>Characters</b><small>Build your cast</small></button>
+<button class="quick" data-go="episodes"><span class="quick-icon">▤</span><b>Episodes</b><small>Develop your stories</small></button>
+<button class="quick" data-go="prompts"><span class="quick-icon">✧</span><b>Prompt library</b><small>Keep prompts together</small></button>
+</div></div>
+</div>
+</section>
+<section class="page" id="page-projects">
+<div class="heading-row"><div><div class="eyebrow">YOUR WORK</div><h1>Projects</h1><p>Give every video series or creative idea its own workspace.</p></div><button class="primary" id="showProjectForm">＋ New project</button></div>
+<div class="panel hidden" id="projectForm"><div class="panel-head"><h3 id="projectFormTitle">Create a project</h3><span>PROJECT DETAILS</span></div><div class="field"><label for="projectName">Project name</label><input id="projectName" maxlength="70" placeholder="e.g. Sir Nibbles Adventures"></div><div class="field"><label for="projectDescription">Short description</label><input id="projectDescription" maxlength="180" placeholder="What are you creating?"></div><button class="primary" id="saveProject">Create project</button> <button class="secondary" id="cancelProject">Cancel</button></div>
+<div id="projectList" class="project-list"></div><p class="notice">Projects are saved in this browser on this device. Cloud sync is not included yet.</p>
+</section>
+<section class="page" id="page-characters">
+<div class="heading-row"><div><div class="eyebrow">YOUR CAST</div><h1>Characters</h1><p>Create reusable character profiles and connect them to your projects.</p></div><button class="primary" id="showCharacterForm">＋ New character</button></div>
+<div class="panel character-form hidden" id="characterForm"><div class="panel-head"><h3 id="characterFormTitle">Create character</h3><span>CHARACTER PROFILE</span></div>
+<div class="form-row"><div class="field"><label for="characterName">Character name *</label><input id="characterName" maxlength="70" placeholder="e.g. Sir Nibbles"></div><div class="field"><label for="characterRole">Role / archetype</label><input id="characterRole" maxlength="70" placeholder="e.g. Main character"></div></div>
+<div class="form-row"><div class="field"><label for="characterAppearance">Appearance</label><textarea id="characterAppearance" placeholder="Describe recognizable visual details..."></textarea></div><div class="field"><label for="characterPersonality">Personality</label><textarea id="characterPersonality" placeholder="Describe traits, habits and behavior..."></textarea></div></div>
+<div class="field"><label for="characterProject">Assign to project</label><select id="characterProject"><option value="">No project assigned</option></select></div>
+<button class="primary" id="saveCharacter">Save character</button> <button class="secondary" id="cancelCharacter">Cancel</button></div>
+<div id="characterList" class="character-list"></div><p class="notice">Character profiles are saved locally in this browser. Reference image uploads and cloud sync can be added later.</p>
+</section>
+<section class="page" id="page-episodes">
+<div class="heading-row"><div><div class="eyebrow">STORY DEVELOPMENT</div><h1>Episodes</h1><p>Build episodes inside projects and connect them to your cast.</p></div><button class="primary" id="showEpisodeForm">＋ New episode</button></div>
+<div class="panel episode-form hidden" id="episodeForm"><div class="panel-head"><h3 id="episodeFormTitle">Create episode</h3><span>EPISODE DETAILS</span></div>
+<div class="form-row"><div class="field"><label for="episodeTitle">Episode title *</label><input id="episodeTitle" maxlength="90" placeholder="e.g. The Dealership Disaster"></div><div class="field"><label for="episodeNumber">Episode number</label><input id="episodeNumber" type="number" min="1" max="999" placeholder="1"></div></div>
+<div class="form-row"><div class="field"><label for="episodeProject">Project *</label><select id="episodeProject"><option value="">Choose a project</option></select></div><div class="field"><label for="episodeCharacter">Featured character</label><select id="episodeCharacter"><option value="">No character selected</option></select></div></div>
+<div class="field"><label for="episodeHook">Opening hook</label><textarea id="episodeHook" placeholder="What grabs the viewer's attention immediately?"></textarea></div>
+<div class="field"><label for="episodeStory">Story development</label><textarea id="episodeStory" placeholder="Describe the main events and escalating story beats..."></textarea></div>
+<div class="field"><label for="episodeEnding">Ending / payoff</label><textarea id="episodeEnding" placeholder="How does this episode resolve or tease the next one?"></textarea></div>
+<div class="field"><label for="episodeStatus">Production status</label><select id="episodeStatus"><option>Idea</option><option>Writing</option><option>Ready for production</option><option>In production</option><option>Published</option></select></div>
+<button class="primary" id="saveEpisode">Save episode</button> <button class="secondary" id="cancelEpisode">Cancel</button></div>
+<div id="episodeList" class="episode-list"></div><p class="notice">Episodes are saved locally in this browser and linked to your projects and characters.</p>
+</section>
+<section class="page" id="page-storyboard">
+<div class="heading-row"><div><div class="eyebrow">VISUAL PLANNING</div><h1>Storyboard</h1><p>Break an episode into production-ready visual scenes.</p></div><button class="primary" id="showSceneForm">＋ Add scene</button></div>
+<div class="panel scene-form hidden" id="sceneForm"><div class="panel-head"><h3 id="sceneFormTitle">Create scene</h3><span>SCENE DETAILS</span></div>
+<div class="form-row"><div class="field"><label for="sceneEpisode">Episode *</label><select id="sceneEpisode"><option value="">Choose an episode</option></select></div><div class="field"><label for="sceneNumber">Scene number *</label><input id="sceneNumber" type="number" min="1" max="999" placeholder="1"></div></div>
+<div class="form-row"><div class="field"><label for="sceneTitle">Scene title</label><input id="sceneTitle" maxlength="90" placeholder="e.g. The unexpected arrival"></div><div class="field"><label for="sceneShot">Shot type</label><select id="sceneShot"><option>Wide shot</option><option>Medium shot</option><option>Close-up</option><option>Extreme close-up</option><option>Over-the-shoulder</option><option>POV</option><option>Tracking shot</option><option>Establishing shot</option><option>Other</option></select></div></div>
+<div class="form-row"><div class="field"><label for="sceneVisual">Visual description</label><textarea id="sceneVisual" placeholder="What should the viewer see in this scene?"></textarea></div><div class="field"><label for="sceneAction">Character action</label><textarea id="sceneAction" placeholder="What happens? Describe movement and expressions..."></textarea></div></div>
+<div class="form-row"><div class="field"><label for="sceneCamera">Camera direction</label><textarea id="sceneCamera" placeholder="Camera movement, angle, framing and focus..."></textarea></div><div class="field"><label for="sceneDialogue">Dialogue / audio (optional)</label><textarea id="sceneDialogue" placeholder="Dialogue, narration, sound effects or music cues..."></textarea></div></div>
+<div class="form-row"><div class="field"><label for="sceneDuration">Estimated duration (seconds)</label><input id="sceneDuration" type="number" min="1" max="600" placeholder="5"></div><div class="field"><label for="scenePrompt">AI generation prompt</label><textarea id="scenePrompt" placeholder="Write the complete prompt for your video or image generator..."></textarea></div></div>
+<button class="primary" id="saveScene">Save scene</button> <button class="secondary" id="cancelScene">Cancel</button></div>
+<div id="storyboardList" class="storyboard-list"></div><p class="notice">Scenes are saved locally in this browser. This builder organizes your production details and prompts; it does not generate media or connect to AI services.</p>
+</section>
+<section class="page" id="page-prompts">
+<div class="heading-row"><div><div class="eyebrow">PROMPT WORKSPACE</div><h1>Prompt Library</h1><p>Save, organize, find and reuse your best creative prompts.</p></div><button class="primary" id="showPromptForm">＋ New prompt</button></div>
+<div class="panel prompt-form hidden" id="promptForm"><div class="panel-head"><h3 id="promptFormTitle">Create prompt</h3><span>PROMPT DETAILS</span></div>
+<div class="form-row"><div class="field"><label for="promptTitle">Prompt title *</label><input id="promptTitle" maxlength="90" placeholder="e.g. Cinematic character introduction"></div><div class="field"><label for="promptCategory">Category</label><select id="promptCategory"><option>Video generation</option><option>Image generation</option><option>Character design</option><option>Camera & cinematography</option><option>Animation</option><option>Sound & dialogue</option><option>Writing & story</option><option>Other</option></select></div></div>
+<div class="field"><label for="promptBody">Prompt text *</label><textarea id="promptBody" placeholder="Write or paste your complete prompt here..."></textarea></div>
+<div class="field"><label for="promptNotes">Notes (optional)</label><textarea id="promptNotes" placeholder="What worked well? Which tool or settings did you use?"></textarea></div>
+<button class="primary" id="savePrompt">Save prompt</button> <button class="secondary" id="cancelPrompt">Cancel</button></div>
+<div class="prompt-toolbar"><div><label for="promptSearch">Search prompts</label><input id="promptSearch" type="search" placeholder="Search titles, prompt text or notes..."></div><div><label for="promptFilter">Category</label><select id="promptFilter"><option value="">All categories</option><option>Video generation</option><option>Image generation</option><option>Character design</option><option>Camera & cinematography</option><option>Animation</option><option>Sound & dialogue</option><option>Writing & story</option><option>Other</option></select></div><div class="prompt-export"><button class="secondary" id="exportPromptsJson">Export JSON</button><button class="secondary" id="exportPromptsText">Export TXT</button></div></div>
+<div class="prompt-summary" id="promptSummary">0 saved prompts</div><div id="promptList" class="prompt-list"></div>
+<p class="notice">Prompts are stored locally in this browser. Export a backup to keep a copy or move your library to another device.</p>
 </section>
 
-<section id="character">
-<h2>Character Creator</h2>
-<label>Character name</label>
-<input id="cname" placeholder="e.g. Sir Nibbles">
-<label>Appearance</label>
-<textarea id="appearance" placeholder="Describe your character..."></textarea>
-<label>Personality</label>
-<textarea id="personality" placeholder="Describe their personality..."></textarea>
-<button class="primary" onclick="makeCharacter()">Create Character Profile</button>
-<div id="characterOutput" class="output">Your character profile will appear here.</div>
+<section class="page" id="page-assets">
+<div class="heading-row"><div><div class="eyebrow">PRODUCTION WORKSPACE</div><h1>Production & Assets</h1><p>Track generated media, production status and the scene each asset belongs to.</p></div><button class="primary" id="showAssetForm">＋ Add asset</button></div>
+<div class="panel scene-form hidden" id="assetForm"><div class="panel-head"><h3 id="assetFormTitle">Add production asset</h3><span>ASSET RECORD</span></div>
+<div class="form-row"><div class="field"><label for="assetName">Asset name *</label><input id="assetName" maxlength="100" placeholder="e.g. Dealership establishing shot"></div><div class="field"><label for="assetType">Asset type</label><select id="assetType"><option>Image</option><option>Video</option><option>Audio</option><option>Thumbnail</option><option>Other</option></select></div></div>
+<div class="form-row"><div class="field"><label for="assetEpisode">Episode</label><select id="assetEpisode"><option value="">No episode linked</option></select></div><div class="field"><label for="assetScene">Storyboard scene</label><select id="assetScene"><option value="">No scene linked</option></select></div></div>
+<div class="form-row"><div class="field"><label for="assetStatus">Production status</label><select id="assetStatus"><option>Planned</option><option>Generating</option><option>Review</option><option>Approved</option><option>Final</option></select></div><div class="field"><label for="assetUrl">File URL or location</label><input id="assetUrl" maxlength="500" placeholder="Paste a share link or local file reference"></div></div>
+<div class="field"><label for="assetNotes">Notes</label><textarea id="assetNotes" placeholder="Version, tool used, feedback or next steps..."></textarea></div>
+<button class="primary" id="saveAsset">Save asset</button> <button class="secondary" id="cancelAsset">Cancel</button></div>
+<div class="prompt-toolbar"><div><label for="assetSearch">Search assets</label><input id="assetSearch" type="search" placeholder="Search names, notes or links..."></div><div><label for="assetFilter">Type</label><select id="assetFilter"><option value="">All types</option><option>Image</option><option>Video</option><option>Audio</option><option>Thumbnail</option><option>Other</option></select></div><div class="prompt-summary" id="assetSummary">0 assets</div></div>
+<div id="assetList" class="prompt-list"></div><p class="notice">This is an asset tracker, not a file host. It stores metadata and links in this browser; large media files are not uploaded.</p>
 </section>
-
-<section id="script">
-<h2>Script Builder</h2>
-<label>Video topic</label>
-<input id="topic" placeholder="e.g. A hamster enters a luxury car dealership">
-<label>Opening hook</label>
-<input id="hook" placeholder="What grabs the viewer's attention?">
-<label>Story development</label>
-<textarea id="story" placeholder="What happens in the video?"></textarea>
-<label>Ending / payoff</label>
-<textarea id="ending" placeholder="How does the story end?"></textarea>
-<button class="primary" onclick="makeScript()">Build My Script</button>
-<div id="scriptOutput" class="output">Your script will appear here.</div>
+<section class="page" id="page-publishing">
+<div class="heading-row"><div><div class="eyebrow">RELEASE WORKSPACE</div><h1>Publishing Center</h1><p>Prepare releases and keep track of where each episode is published.</p></div><button class="primary" id="showReleaseForm">＋ New release</button></div>
+<div class="panel scene-form hidden" id="releaseForm"><div class="panel-head"><h3 id="releaseFormTitle">Plan a release</h3><span>RELEASE DETAILS</span></div>
+<div class="form-row"><div class="field"><label for="releaseTitle">Release title *</label><input id="releaseTitle" maxlength="100" placeholder="e.g. Sir Nibbles — Episode 1"></div><div class="field"><label for="releaseEpisode">Episode</label><select id="releaseEpisode"><option value="">No episode linked</option></select></div></div>
+<div class="form-row"><div class="field"><label for="releasePlatform">Platform</label><select id="releasePlatform"><option>YouTube</option><option>YouTube Shorts</option><option>TikTok</option><option>Instagram Reels</option><option>Other</option></select></div><div class="field"><label for="releaseStatus">Release status</label><select id="releaseStatus"><option>Draft</option><option>Ready</option><option>Scheduled</option><option>Published</option></select></div></div>
+<div class="form-row"><div class="field"><label for="releaseDate">Planned/published date</label><input id="releaseDate" type="date"></div><div class="field"><label for="releaseUrl">Published URL (optional)</label><input id="releaseUrl" maxlength="500" placeholder="Paste the public video link"></div></div>
+<div class="field"><label for="releaseNotes">Description, tags and notes</label><textarea id="releaseNotes" placeholder="Draft description, hashtags, thumbnail notes..."></textarea></div>
+<button class="primary" id="saveRelease">Save release</button> <button class="secondary" id="cancelRelease">Cancel</button></div>
+<div id="releaseList" class="storyboard-list"></div><p class="notice">The Publishing Center is a planning tracker. It does not connect to platforms or publish content automatically.</p>
 </section>
-
-<section id="prompts">
-<h2>Prompt Library</h2>
-<label>Prompt title</label>
-<input id="ptitle" placeholder="e.g. Dealership Scene">
-<label>Your AI video prompt</label>
-<textarea id="prompt" placeholder="Write or paste your prompt..."></textarea>
-<button class="primary" onclick="savePrompt()">Save Prompt</button>
-<div id="promptOutput" class="output">Your saved prompts will appear here.</div>
+<section class="page" id="page-developer">
+<div class="heading-row"><div><div class="eyebrow">EXTENSIBILITY & DATA</div><h1>Developer Hub</h1><p>Understand the workspace data and safely back up or move your work.</p></div></div>
+<div class="dashboard-grid">
+<div class="panel"><div class="panel-head"><h3>Workspace data backup</h3><span>LOCAL DATA</span></div><p class="notice">Export your projects, characters, episodes, scenes, prompts, assets and release plans into one JSON backup file.</p><div class="card-actions"><button class="primary" id="exportWorkspace">Export full workspace</button><button class="secondary" id="importWorkspaceButton">Import backup</button><input id="importWorkspaceFile" type="file" accept=".json,application/json" class="hidden"></div><p class="notice" id="backupMessage" aria-live="polite">Importing replaces matching toolkit data in this browser. Export a backup first.</p></div>
+<div class="panel"><div class="panel-head"><h3>Current architecture</h3><span>VERSION 2</span></div><div class="activity-item"><div><strong>Frontend</strong><small>Single-page HTML, CSS and JavaScript</small></div></div><div class="activity-item"><div><strong>Persistence</strong><small>Browser localStorage; no account sync</small></div></div><div class="activity-item"><div><strong>Integrations</strong><small>No live AI provider or publishing API connection</small></div></div><div class="activity-item"><div><strong>Extension direction</strong><small>Separate modules, secure backend and documented APIs</small></div></div></div>
+</div>
+<div class="panel" style="margin-top:15px"><div class="panel-head"><h3>Data model & extension guide</h3><span>FOR DEVELOPERS</span></div><p class="notice">Core records are connected by IDs: projects contain episodes and characters; episodes contain storyboard scenes; scenes can be linked to production assets; releases can reference episodes. Prompts remain reusable across projects.</p><div class="prompt-text">projects → characters / episodes
+ episodes → storyboard scenes
+ scenes → production assets
+ episodes → publishing releases
+ prompt library → reusable prompt records</div><p class="notice">Future integrations should call a secure backend. Never place private API keys in public browser JavaScript or commit secrets to this repository.</p></div>
 </section>
 </main>
-<script>
-function showTab(id,button){
-document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-button.classList.add('active');
-}
-function makeCharacter(){
-let name=document.getElementById('cname').value;
-let appearance=document.getElementById('appearance').value;
-let personality=document.getElementById('personality').value;
-let result=`CHARACTER: ${name}\n\nAPPEARANCE:\n${appearance}\n\nPERSONALITY:\n${personality}`;
-document.getElementById('characterOutput').textContent=result;
-}
-function makeScript(){
-let result=`VIDEO TOPIC:\n${topic.value}\n\nOPENING HOOK:\n${hook.value}\n\nSTORY:\n${story.value}\n\nENDING:\n${ending.value}`;
-document.getElementById('scriptOutput').textContent=result;
-}
-function savePrompt(){
-let title=document.getElementById('ptitle').value;
-let prompt=document.getElementById('prompt').value;
-if(!title||!prompt){alert('Please enter a title and prompt.');return;}
-let saved=JSON.parse(localStorage.getItem('savedPrompts')||'[]');
-saved.push({title,prompt});
-localStorage.setItem('savedPrompts',JSON.stringify(saved));
-renderPrompts();
-document.getElementById('ptitle').value='';
-document.getElementById('prompt').value='';
-}
-function renderPrompts(){
-let saved=JSON.parse(localStorage.getItem('savedPrompts')||'[]');
-document.getElementById('promptOutput').textContent=saved.length?
-saved.map((p,i)=>`${i+1}. ${p.title}\n${p.prompt}`).join('\n\n'):
-'No saved prompts yet.';
-}
-renderPrompts();
-</script>
+</div>
+</div>
+<script src="assets/js/services/storage.js" defer></script>
+<script src="assets/js/services/api-client.js" defer></script>
+<script src="assets/js/app.js" defer></script>
 </body>
 </html>
