@@ -194,3 +194,17 @@ test('dashboard exposes live counts for the full creator workflow', () => {
   assert.match(app, /readPrompts\(\)\.length/);
   assert.match(app, /readStore\(assetStoreKey\)\.length/);
 });
+
+
+test('navigation refreshes dashboard and every data-driven workspace', () => {
+  const app = read('assets/js/app.js');
+  const start = app.indexOf('function goTo(page)');
+  const end = app.indexOf("document.querySelectorAll('[data-page]')", start);
+  assert.ok(start >= 0 && end > start, 'navigation function must exist');
+  const navigation = app.slice(start, end);
+  for (const refresh of [
+    "if(page==='dashboard')renderDashboard()",
+    "if(page==='storyboard')renderStoryboard()",
+    "if(page==='prompts')renderPrompts()"
+  ]) assert.ok(navigation.includes(refresh), 'navigation must refresh ' + refresh);
+});
