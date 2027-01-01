@@ -250,32 +250,50 @@ test('AI assistant page is connected to navigation and keeps workspace sharing o
   assert.ok(css.includes('.assistant-messages'));
 });
 
-test('assistant client sends only the message and optional context to the secure backend', async () => {
-  let captured;
-  const window = { ToolkitApi: { isConfigured: true, request: async (path, options) => { captured = { path, options }; return { reply: 'A useful creative suggestion.' }; } } };
-  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window });
-  const reply = await window.ToolkitAssistant.sendMessage('  Help with a video hook  ', { projects: [] });
+test('assistant client streams model tokens and sends recent conversation context', async () => {
+  let captured, chunks = [];
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"response":"A useful "}\n\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"response":"creative suggestion."}\n\n'));
+      controller.close();
+    }
+  });
+  const window = { ToolkitApi: { isConfigured: true, requestStream: async (path, options) => {
+    captured = { path, options }; return { body: stream };
+  } } };
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window, TextDecoder });
+  const reply = await window.ToolkitAssistant.sendMessage(
+    '  Help with a video hook  ', { projects: [] },
+    [{ role: 'user', content: 'Earlier question' }],
+    (token, full) => chunks.push({ token, full })
+  );
   assert.equal(reply, 'A useful creative suggestion.');
   assert.equal(captured.path, '/assistant/chat');
-  assert.equal(captured.options.method, 'POST');
   assert.equal(captured.options.body.message, 'Help with a video hook');
   assert.deepEqual(JSON.parse(JSON.stringify(captured.options.body.context)), { projects: [] });
+  assert.equal(captured.options.body.history[0].content, 'Earlier question');
+  assert.equal(chunks.length, 2);
+  assert.equal(chunks[1].full, reply);
 });
 
 test('assistant client rejects empty, oversized and unconfigured requests', async () => {
   const unconfigured = { ToolkitApi: { isConfigured: false } };
-  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window: unconfigured });
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window: unconfigured, TextDecoder });
   await assert.rejects(unconfigured.ToolkitAssistant.sendMessage('hello'), /not configured/);
-  const configured = { ToolkitApi: { isConfigured: true, request: async () => ({ reply: 'ok' }) } };
-  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window: configured });
+  const configured = { ToolkitApi: { isConfigured: true, requestStream: async () => ({ body: new ReadableStream({ start(controller) { controller.close(); } }) }) } };
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window: configured, TextDecoder });
   await assert.rejects(configured.ToolkitAssistant.sendMessage('   '), /Enter a message/);
   await assert.rejects(configured.ToolkitAssistant.sendMessage('x'.repeat(4001)), /4,000 characters/);
 });
 
-test('assistant client rejects malformed backend replies', async () => {
-  const window = { ToolkitApi: { isConfigured: true, request: async () => ({ answer: 'wrong field' }) } };
-  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window });
-  await assert.rejects(window.ToolkitAssistant.sendMessage('hello'), /invalid response/);
+test('assistant client rejects an empty or malformed streamed response', async () => {
+  const stream = new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('data: {"unexpected":"field"}\n\n')); controller.close(); }
+  });
+  const window = { ToolkitApi: { isConfigured: true, requestStream: async () => ({ body: stream }) } };
+  vm.runInNewContext(read('assets/js/services/assistant-client.js'), { window, TextDecoder });
+  await assert.rejects(window.ToolkitAssistant.sendMessage('hello'), /empty response/);
 });
 
 
