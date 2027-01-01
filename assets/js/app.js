@@ -344,10 +344,89 @@ function initializeMediaUploads(){
  });
 }
 initializeMediaUploads();
-function initializeLocalWorkspace(){
- currentUser=null;
- const appRoot=getAppRoot();if(appRoot)appRoot.classList.remove('auth-locked');
- setWorkspaceStatus('● Local workspace',false);
+let authMode='login';
+function setAuthMode(mode){
+ authMode=['login','register','owner-setup'].includes(mode)?mode:'login';
+ const owner=authMode==='owner-setup';
+ const register=authMode==='register';
+ document.getElementById('authTitle').textContent=owner?'Set up platform Owner':register?'Create your account':'Welcome back';
+ document.getElementById('authDescription').textContent=owner?'Create the private Owner account using the one-time setup key.':'Create a free account or sign in to your private creator workspace.';
+ document.getElementById('authSubmit').textContent=owner?'Create Owner account':register?'Create account':'Sign in';
+ document.getElementById('authToggle').textContent=register?'Already have an account? Sign in':'New here? Create an account';
+ document.getElementById('ownerSetupKeyField').classList.toggle('hidden',!owner);
+ document.getElementById('ownerSetupToggle').classList.toggle('hidden',owner);
+ document.getElementById('authPassword').autocomplete=owner||register?'new-password':'current-password';
+ document.getElementById('authMessage').textContent='';
+}
+async function finishAuthentication(user){
+ const previousUser=window.localStorage.getItem(lastUserStorageKey);
+ if(previousUser&&previousUser!=='signed-out'&&previousUser!==user.id)clearLocalWorkspace();
+ const localSnapshot=localWorkspaceSnapshot();
+ const pending=window.localStorage.getItem(pendingSyncStorageKey)==='1';
+ const response=await window.ToolkitApi.request('/workspace');
+ const remote=response&&response.collections?response.collections:{};
+ const remoteHasData=Object.keys(remote).some(function(key){return Array.isArray(remote[key])&&remote[key].length>0});
+ if(pending||!remoteHasData){
+  currentUser=user;
+  await syncAllWorkspaceCollections(localSnapshot);
+ }else{
+  hydrateLocalWorkspace(remote);
+ }
+ window.localStorage.setItem(lastUserStorageKey,user.id);
+ showAuthenticatedWorkspace(user);
+}
+function showAuthenticatedWorkspace(user){
+ currentUser=user;
+ document.getElementById('authGate').hidden=true;
+ document.querySelector('.app').classList.remove('auth-locked');
+ const email=user.email||'Creator';
+ document.getElementById('accountLabel').textContent=(user.role==='owner'?'OWNER · ':'')+email;
+ document.getElementById('accountAvatar').textContent=email.charAt(0).toUpperCase();
+ setWorkspaceStatus('● Cloud workspace',false);
  renderFullWorkspace();
 }
-initializeLocalWorkspace();
+async function initializeAuthentication(){
+ const gate=document.getElementById('authGate');
+ document.getElementById('authToggle').addEventListener('click',function(){setAuthMode(authMode==='register'?'login':'register')});
+ document.getElementById('ownerSetupToggle').addEventListener('click',function(){setAuthMode('owner-setup')});
+ document.getElementById('authForm').addEventListener('submit',async function(event){
+  event.preventDefault();
+  const email=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPassword').value;
+  const message=document.getElementById('authMessage');
+  const submit=document.getElementById('authSubmit');
+  submit.disabled=true;message.textContent=authMode==='register'?'Creating your account…':'Signing in…';
+  try{
+   const endpoint=authMode==='owner-setup'?'/auth/owner-setup':authMode==='register'?'/auth/register':'/auth/login';
+   const body={email:email,password:password};
+   if(authMode==='owner-setup')body.setupKey=document.getElementById('ownerSetupKey').value;
+   const result=await window.ToolkitApi.request(endpoint,{method:'POST',body:body});
+   await finishAuthentication(result.user);
+  }catch(error){message.textContent=error.message||'Could not sign in. Please try again.'}
+  finally{submit.disabled=false}
+ });
+ document.getElementById('signOutButton').addEventListener('click',async function(){
+  if(!window.confirm('Sign out of your creator workspace?'))return;
+  await syncQueue;
+  if(window.localStorage.getItem(pendingSyncStorageKey)==='1'){
+   window.alert('Your latest changes have not synced yet. Please check your connection before signing out.');
+   return;
+  }
+  try{await window.ToolkitApi.request('/auth/logout',{method:'POST',body:{}})}catch(error){
+   window.alert('Could not securely sign out. Please try again.');return;
+  }
+  currentUser=null;clearLocalWorkspace();window.localStorage.setItem(lastUserStorageKey,'signed-out');
+  document.querySelector('.app').classList.add('auth-locked');gate.hidden=false;
+  document.getElementById('authForm').reset();setAuthMode('login');
+ });
+ gate.hidden=true;
+ try{
+  const result=await window.ToolkitApi.request('/auth/me');
+  await finishAuthentication(result.user);
+ }catch(error){
+  currentUser=null;gate.hidden=false;document.querySelector('.app').classList.add('auth-locked');
+  setWorkspaceStatus('● Sign in required',false);
+ }
+}
+
+initializeAuthentication();
