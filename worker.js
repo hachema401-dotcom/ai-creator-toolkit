@@ -112,8 +112,8 @@ export default {
     if (allowedOrigin) {
       headers.set("Access-Control-Allow-Origin", origin);
       headers.set("Access-Control-Allow-Credentials", "true");
-      headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      headers.set("Access-Control-Allow-Headers", "Content-Type");
+      headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+      headers.set("Access-Control-Allow-Headers", "Content-Type, X-File-Name");
       headers.set("Access-Control-Max-Age", "86400");
     }
     const json = (data, status = 200, extraHeaders) => {
@@ -285,7 +285,7 @@ export default {
         return json({ error: "Your media library has reached its 250 MB storage limit." }, 413);
       }
       const rawName = request.headers.get("X-File-Name") || "upload";
-      const fileName = rawName.replace(/[\\/\\r\\n\\0-\\x1f\\x7f]/g, "_").trim().slice(0, 180) || "upload";
+      const fileName = rawName.split("/").join("_").split(String.fromCharCode(92)).join("_").split(String.fromCharCode(13)).join("_").split(String.fromCharCode(10)).join("_").trim().slice(0, 180) || "upload";
       const id = crypto.randomUUID();
       const objectKey = user.id + "/" + id;
       const createdAt = new Date().toISOString();
@@ -304,7 +304,8 @@ export default {
       return json({ ok: true, file: { id, name: fileName, type: contentType, size, createdAt, url: "/media/" + id } }, 201);
     }
 
-    const mediaMatch = url.pathname.match(/^\\/media\\/([0-9a-f-]{36})$/i);
+    const mediaId = url.pathname.startsWith("/media/") ? url.pathname.slice(7) : "";
+    const mediaMatch = /^[0-9a-f-]{36}$/i.test(mediaId) ? mediaId : "";
     if (mediaMatch && request.method === "GET") {
       if (!requireOrigin()) return json({ error: "Origin not allowed." }, 403);
       if (!env.DB || !env.MEDIA) return json({ error: "Cloud media storage is not configured yet." }, 503);
@@ -312,15 +313,15 @@ export default {
       if (!user) return json({ error: "Please sign in to view this file." }, 401);
       const row = await env.DB.prepare(
         "SELECT object_key,file_name,content_type,size_bytes FROM media_assets WHERE id=? AND user_id=? LIMIT 1"
-      ).bind(mediaMatch[1], user.id).first();
+      ).bind(mediaMatch, user.id).first();
       if (!row) return json({ error: "File not found." }, 404);
       const object = await env.MEDIA.get(row.object_key);
       if (!object) return json({ error: "File is no longer available." }, 404);
-      const safeName = row.file_name.replace(/["\\\\\\r\\n]/g, "_");
+      const safeName = row.file_name.split('"').join("_").split(String.fromCharCode(92)).join("_").split(String.fromCharCode(13)).join("_").split(String.fromCharCode(10)).join("_");
       const fileHeaders = new Headers(headers);
       fileHeaders.set("Content-Type", row.content_type);
       fileHeaders.set("Content-Length", String(row.size_bytes));
-      fileHeaders.set("Content-Disposition", /^(image|video|audio)\\//.test(row.content_type)
+      fileHeaders.set("Content-Disposition", ["image/","video/","audio/"].some(prefix => row.content_type.startsWith(prefix))
         ? "inline; filename*=UTF-8''" + encodeURIComponent(safeName)
         : "attachment; filename*=UTF-8''" + encodeURIComponent(safeName));
       fileHeaders.set("Cache-Control", "private, no-store");
