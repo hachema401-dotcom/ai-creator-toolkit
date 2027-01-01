@@ -106,34 +106,52 @@ document.getElementById('importWorkspaceButton').addEventListener('click',functi
 document.getElementById('importWorkspaceFile').addEventListener('change',function(){const file=this.files&&this.files[0];if(!file)return;const input=this;const message=document.getElementById('backupMessage');if(file.size>5*1024*1024){message.textContent='This backup is larger than the 5 MB import limit.';input.value='';return}const reader=new FileReader();reader.onload=function(){try{const parsed=JSON.parse(reader.result);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('Invalid backup format.');const entries={};Object.keys(workspaceStores).forEach(function(k){if(Object.prototype.hasOwnProperty.call(parsed.data,k)){window.ToolkitStorage.validateRecordArray(parsed.data[k],k);entries[workspaceStores[k]]=parsed.data[k]}});if(!Object.keys(entries).length)throw new Error('No recognized toolkit records found.');if(!window.confirm('Import this backup? Existing data for included sections will be replaced. Export a backup first if you need to keep it.'))return;window.ToolkitStorage.replaceArrays(entries);renderProjects();renderDashboard();renderCharacters();renderEpisodes();renderStoryboard();renderPrompts();renderAssets();renderReleases();message.textContent='Backup imported and validated successfully.'}catch(e){message.textContent='Could not import this file: '+e.message}};reader.onerror=function(){message.textContent='Could not read this backup file.'};reader.readAsText(file);input.value=''});
 
 
-/* AI Assistant: backend-only model calls and opt-in workspace context. */
+/* AI Assistant: streaming replies and locally saved conversation history. */
+const assistantHistoryKey='aiCreatorToolkit.assistantHistory.v1';
 let assistantStatusCheck=0;
+let assistantBusy=false;
+let assistantHistory=[];
+function readAssistantHistory(){
+ try{
+  const raw=window.localStorage&&window.localStorage.getItem(assistantHistoryKey);
+  const parsed=raw?JSON.parse(raw):[];
+  return Array.isArray(parsed)?parsed.filter(function(item){return item&&(item.role==='user'||item.role==='assistant')&&typeof item.content==='string'}).slice(-40):[];
+ }catch(error){return []}
+}
+function saveAssistantHistory(){
+ try{if(window.localStorage)window.localStorage.setItem(assistantHistoryKey,JSON.stringify(assistantHistory.slice(-40)))}catch(error){}
+}
 function renderAssistantStatus(){
  const status=document.getElementById('assistantConnectionStatus');if(!status)return;
  const checkId=++assistantStatusCheck;
  if(!window.ToolkitApi||!window.ToolkitApi.isConfigured||typeof window.ToolkitApi.checkHealth!=='function'){
-  status.textContent='Not connected · secure backend required';
-  status.classList.toggle('assistant-status-ready',false);
-  return;
+  status.textContent='Not connected · secure backend required';status.classList.toggle('assistant-status-ready',false);return;
  }
- status.textContent='Checking AI service…';
- status.classList.toggle('assistant-status-ready',false);
+ status.textContent='Checking AI service…';status.classList.toggle('assistant-status-ready',false);
  window.ToolkitApi.checkHealth().then(function(ready){
   if(checkId!==assistantStatusCheck)return;
   status.textContent=ready?'AI service online · ready to chat':'Backend unavailable · check Worker settings';
   status.classList.toggle('assistant-status-ready',ready);
- }).catch(function(){
-  if(checkId!==assistantStatusCheck)return;
-  status.textContent='Backend unavailable · check Worker settings';
-  status.classList.toggle('assistant-status-ready',false);
- });
+ }).catch(function(){if(checkId!==assistantStatusCheck)return;status.textContent='Backend unavailable · check Worker settings';status.classList.toggle('assistant-status-ready',false)});
 }
-function appendAssistantMessage(role,message){
+function scrollAssistantToBottom(){
+ const area=document.getElementById('assistantMessages');if(area)area.scrollTo({top:area.scrollHeight,behavior:'smooth'});
+}
+function appendAssistantMessage(role,message,options){
  const area=document.getElementById('assistantMessages'),article=document.createElement('article');
  article.className='assistant-message '+(role==='assistant'?'assistant-message-ai':role==='user'?'assistant-message-user':'assistant-message-system');
  const label=document.createElement('strong'),body=document.createElement('p');
- label.textContent=role==='assistant'?'AI Assistant':role==='user'?'You':'Toolkit';body.textContent=String(message);
- article.appendChild(label);article.appendChild(body);area.appendChild(article);area.scrollTop=area.scrollHeight;
+ label.textContent=role==='assistant'?'AI Assistant':role==='user'?'You':'Toolkit';body.textContent=String(message||'');
+ article.appendChild(label);article.appendChild(body);area.appendChild(article);scrollAssistantToBottom();
+ if(options&&options.typing){article.classList.add('assistant-message-typing');body.textContent='Thinking';const dots=document.createElement('span');dots.className='assistant-typing-dots';dots.textContent='…';body.appendChild(dots)}
+ return {article:article,body:body};
+}
+function restoreAssistantHistory(){
+ assistantHistory=readAssistantHistory();
+ assistantHistory.forEach(function(item){appendAssistantMessage(item.role,item.content)});
+}
+function rememberAssistantMessage(role,content){
+ assistantHistory.push({role:role,content:String(content||'')});assistantHistory=assistantHistory.slice(-40);saveAssistantHistory();
 }
 function assistantClip(value,max){return String(value||'').slice(0,max)}
 function buildAssistantContext(){
@@ -145,21 +163,37 @@ function buildAssistantContext(){
   prompts:readPrompts().slice(0,12).map(function(p){return {title:assistantClip(p.title,120),category:assistantClip(p.category,80),body:assistantClip(p.body,500),notes:assistantClip(p.notes,180)}})
  };
 }
-let assistantBusy=false;
 async function sendAssistantMessage(message){
  const text=String(message||'').trim();if(!text||assistantBusy)return;
- if(!window.ToolkitApi||!window.ToolkitApi.isConfigured){appendAssistantMessage('system','The AI backend is not connected yet. The interface is ready, but a secure server endpoint must be configured before real AI replies can be enabled.');renderAssistantStatus();return}
+ if(!window.ToolkitApi||!window.ToolkitApi.isConfigured){appendAssistantMessage('system','The AI backend is not connected yet. Please check the connection status and try again.');renderAssistantStatus();return}
  const context=document.getElementById('assistantIncludeContext').checked?buildAssistantContext():null;
- appendAssistantMessage('user',text);
  const send=document.getElementById('assistantSend'),input=document.getElementById('assistantInput');
- assistantBusy=true;send.disabled=true;send.textContent='Thinking…';
- try{const reply=await window.ToolkitAssistant.sendMessage(text,context);appendAssistantMessage('assistant',reply)}
- catch(error){appendAssistantMessage('system','I could not get a reply: '+error.message)}
- finally{assistantBusy=false;send.disabled=false;send.textContent='Send message →';input.focus()}
+ appendAssistantMessage('user',text);rememberAssistantMessage('user',text);
+ const history=assistantHistory.slice(0,-1).slice(-10);
+ const pending=appendAssistantMessage('assistant','',{typing:true});
+ assistantBusy=true;send.disabled=true;send.textContent='Sending…';
+ try{
+  const reply=await window.ToolkitAssistant.sendMessage(text,context,history,function(token,full){
+   pending.article.classList.remove('assistant-message-typing');pending.body.textContent=full;scrollAssistantToBottom();
+  });
+  pending.article.classList.remove('assistant-message-typing');pending.body.textContent=reply;
+  rememberAssistantMessage('assistant',reply);
+ }catch(error){
+  pending.article.remove();
+  const failed=appendAssistantMessage('system','I couldn’t get a reply: '+error.message);
+  const retry=document.createElement('button');retry.type='button';retry.className='assistant-retry';retry.textContent='Retry';retry.addEventListener('click',function(){failed.article.remove();sendAssistantMessage(text)});failed.article.appendChild(retry);
+ }finally{
+  assistantBusy=false;send.disabled=false;send.textContent='Send message →';input.focus();
+ }
 }
 document.getElementById('assistantForm').addEventListener('submit',function(event){
- event.preventDefault();const input=document.getElementById('assistantInput'),message=input.value.trim();if(!message)return;input.value='';sendAssistantMessage(message);
+ event.preventDefault();const input=document.getElementById('assistantInput'),message=input.value.trim();if(!message||assistantBusy)return;input.value='';sendAssistantMessage(message);
+});
+document.getElementById('assistantInput').addEventListener('keydown',function(event){
+ if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();document.getElementById('assistantForm').requestSubmit()}
 });
 document.querySelectorAll('[data-assistant-prompt]').forEach(function(button){button.addEventListener('click',function(){const input=document.getElementById('assistantInput');input.value=button.dataset.assistantPrompt;input.focus()})});
+restoreAssistantHistory();
+renderAssistantStatus();
 
 renderAssets();renderReleases();
