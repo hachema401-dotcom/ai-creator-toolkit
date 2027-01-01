@@ -86,13 +86,31 @@ async function getSession(request, env) {
   const result = await env.DB.prepare(
     "SELECT users.id, users.email FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? AND users.disabled_at IS NULL LIMIT 1"
   ).bind(tokenHash, now).first();
-  return result || null;
+  if (!result) return null;
+  return { ...result, role: isOwnerEmail(env, result.email) ? "owner" : "customer" };
+}
+function ownerEmail(env) {
+  return typeof env.OWNER_EMAIL === "string" ? env.OWNER_EMAIL.trim().toLowerCase() : "";
+}
+function isOwnerEmail(env, email) {
+  const configured = ownerEmail(env);
+  return Boolean(configured && typeof email === "string" && email.trim().toLowerCase() === configured);
 }
 async function authResponse(env, user, headers) {
   const session = await createSession(env, user.id);
   const responseHeaders = new Headers(headers);
   responseHeaders.append("Set-Cookie", sessionCookie(session.token));
-  return makeJson({ ok: true, user: { id: user.id, email: user.email } }, 200, responseHeaders);
+  return makeJson({ ok: true, user: { id: user.id, email: user.email, role: isOwnerEmail(env, user.email) ? "owner" : "customer" } }, 200, responseHeaders);
+}
+async function createAccount(env, email, password) {
+  const salt = toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
+  const passwordHash = await derivePasswordHash(password, salt);
+  const now = new Date().toISOString();
+  const user = { id: crypto.randomUUID(), email };
+  await env.DB.prepare(
+    "INSERT INTO users (id,email,password_hash,password_salt,created_at,updated_at) VALUES (?,?,?,?,?,?)"
+  ).bind(user.id, user.email, passwordHash, salt, now, now).run();
+  return user;
 }
 
 export default {
@@ -164,17 +182,31 @@ export default {
       const password = typeof body?.password === "string" ? body.password : "";
       if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
       if (password.length < 10 || password.length > 128) return json({ error: "Your password must be 10–128 characters long." }, 400);
-      const salt = toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
-      const passwordHash = await derivePasswordHash(password, salt);
-      const now = new Date().toISOString();
-      const user = { id: crypto.randomUUID(), email };
-      try {
-        await env.DB.prepare(
-          "INSERT INTO users (id,email,password_hash,password_salt,created_at,updated_at) VALUES (?,?,?,?,?,?)"
-        ).bind(user.id, user.email, passwordHash, salt, now, now).run();
-      } catch (error) {
-        return json({ error: "We could not create an account with those details. The email may already be registered." }, 409);
+      if (isOwnerEmail(env, email)) return json({ error: "This email is reserved for the platform Owner. Use the Owner setup option instead." }, 403);
+      let user;
+      try { user = await createAccount(env, email, password); }
+      catch (error) { return json({ error: "We could not create an account with those details. The email may already be registered." }, 409); }
+      return authResponse(env, user, headers);
+    }
+
+    if (url.pathname === "/auth/owner-setup" && request.method === "POST") {
+      if (!requireOrigin()) return json({ error: "Origin not allowed." }, 403);
+      if (!env.DB || !ownerEmail(env) || typeof env.OWNER_SETUP_TOKEN !== "string" || env.OWNER_SETUP_TOKEN.length < 32) {
+        return json({ error: "Owner setup is not configured yet. The platform administrator must configure the private Cloudflare secrets first." }, 503);
       }
+      if (await rateLimit()) return json({ error: "Too many attempts. Please wait and try again." }, 429);
+      let body;
+      try { body = await readJson(request, 8192); } catch (error) { return json({ error: error.message }, 400); }
+      const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+      const password = typeof body?.password === "string" ? body.password : "";
+      const setupKey = typeof body?.setupKey === "string" ? body.setupKey : "";
+      if (!safeEqual(email, ownerEmail(env)) || !safeEqual(setupKey, env.OWNER_SETUP_TOKEN)) return json({ error: "Owner setup details are incorrect." }, 403);
+      if (password.length < 14 || password.length > 128) return json({ error: "The Owner password must be 14–128 characters long." }, 400);
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE email=? COLLATE NOCASE LIMIT 1").bind(email).first();
+      if (existing) return json({ error: "The Owner account has already been created. Please sign in instead." }, 409);
+      let user;
+      try { user = await createAccount(env, email, password); }
+      catch (error) { return json({ error: "Owner account setup could not be completed." }, 409); }
       return authResponse(env, user, headers);
     }
 
@@ -399,7 +431,7 @@ export default {
       }
     }
 
-    if (["/auth/register","/auth/login","/auth/logout","/auth/me","/workspace","/workspace/sync","/assistant/chat","/media","/media/upload"].includes(url.pathname)) {
+    if (["/auth/register","/auth/login","/auth/owner-setup","/auth/logout","/auth/me","/workspace","/workspace/sync","/assistant/chat","/media","/media/upload"].includes(url.pathname)) {
       return json({ error: "Method not allowed." }, 405);
     }
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found.", { status: 404 });
