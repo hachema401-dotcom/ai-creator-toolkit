@@ -70,9 +70,14 @@ export default {
       if (!message || message.length > 2000) {
         return json({ error: "Enter a message of 1–2,000 characters." }, 400);
       }
-      const context = body?.context && typeof body.context === "object"
-        ? JSON.stringify(body.context).slice(0, 3000)
-        : "";
+      let context = "";
+      try {
+        context = body?.context && typeof body.context === "object"
+          ? JSON.stringify(body.context).slice(0, 3000)
+          : "";
+      } catch {
+        return json({ error: "Workspace context could not be read." }, 400);
+      }
 
       try {
         const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
@@ -86,12 +91,24 @@ export default {
               content: message + (context ? "\n\nWorkspace context (reference only): " + context : "")
             }
           ],
+          chat_template_kwargs: { enable_thinking: false },
           max_tokens: 700
         });
-        const reply = typeof result?.response === "string" ? result.response.trim() : "";
-        if (!reply) return json({ error: "The AI model returned an empty response." }, 502);
+
+        const choiceContent = result?.choices?.[0]?.message?.content;
+        const rawReply = typeof result?.response === "string" ? result.response
+          : typeof choiceContent === "string" ? choiceContent
+          : Array.isArray(choiceContent) ? choiceContent.map(part => typeof part === "string" ? part : part?.text || "").join("")
+          : typeof result?.output_text === "string" ? result.output_text
+          : "";
+        const reply = rawReply.trim();
+        if (!reply) {
+          console.error("Workers AI returned an unrecognized or empty response shape", JSON.stringify(result).slice(0, 1200));
+          return json({ error: "The AI model returned an empty response. Please try again." }, 502);
+        }
         return json({ reply });
-      } catch {
+      } catch (error) {
+        console.error("AI Creator Toolkit model request failed", error);
         return json({ error: "The AI service could not complete the request. Please try again shortly." }, 502);
       }
     }
