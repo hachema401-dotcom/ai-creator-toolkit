@@ -104,10 +104,22 @@ export default {
     ];
     const origin = request.headers.get("Origin") || "";
     const allowedOrigin = allowedOrigins.includes(origin);
+    // Enforce HTTPS before processing any application request.
+    if (url.protocol !== "https:") {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
+    // Baseline browser and transport security headers for every Worker response.
     const headers = new Headers({
       "Vary": "Origin",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin"
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Cross-Origin-Resource-Policy": "same-site",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      "Cache-Control": "no-store"
     });
     if (allowedOrigin) {
       headers.set("Access-Control-Allow-Origin", origin);
