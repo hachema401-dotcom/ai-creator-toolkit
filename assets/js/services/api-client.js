@@ -58,7 +58,7 @@
   async function checkHealth() {
     try {
       const result = await request('/api/health');
-      return Boolean(result && result.ok && result.aiBinding && result.chatLimiter);
+      return Boolean(result && result.ok && result.aiBinding && result.chatLimiter && result.databaseBinding);
     } catch (error) {
       return false;
     }
