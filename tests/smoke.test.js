@@ -132,7 +132,7 @@ test('API client rejects unsafe paths and reports an unconfigured backend', asyn
   await assert.rejects(window.ToolkitApi.request('//outside.example/path'), /one slash/);
 });
 
-test('API client sends JSON with cookie credentials when configured', async () => {
+test('API client sends JSON without cookie credentials when configured', async () => {
   let captured;
   const window = {
     AI_CREATOR_CONFIG: { apiBaseUrl: 'https://api.example.test/' },
@@ -147,7 +147,7 @@ test('API client sends JSON with cookie credentials when configured', async () =
   const result = await window.ToolkitApi.request('/health', { method: 'POST', body: { check: true } });
   assert.deepEqual(result, { ok: true });
   assert.equal(captured.url, 'https://api.example.test/health');
-  assert.equal(captured.options.credentials, 'include');
+  assert.equal(captured.options.credentials, 'omit');
   assert.equal(captured.options.headers.get('Content-Type'), 'application/json');
   assert.equal(captured.options.body, JSON.stringify({ check: true }));
 });
