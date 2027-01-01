@@ -131,7 +131,7 @@
 <button class="secondary" type="button" data-assistant-prompt="Review my project structure and suggest the most useful next production steps.">Review my workflow</button>
 </div>
 <div id="assistantMessages" class="assistant-messages" aria-live="polite" aria-relevant="additions"><div class="assistant-message assistant-message-ai"><strong>AI Assistant</strong><p>Hi! I can help with story ideas, hooks, characters, scene direction and production prompts. Connect a secure AI backend to start a conversation.</p></div></div>
-<form id="assistantForm" class="assistant-composer">
+<form id="assistantForm" class="assistant-composer" onsubmit="return false;">
 <label class="assistant-context-toggle"><input id="assistantIncludeContext" type="checkbox"> Include a summary of my workspace in this message</label>
 <textarea id="assistantInput" maxlength="4000" rows="3" placeholder="Ask for a story idea, a stronger hook, a scene prompt..." aria-label="Message for AI Assistant"></textarea>
 <div class="assistant-compose-footer"><span>Maximum 4,000 characters. Workspace context is optional and off by default.</span><button class="primary" id="assistantSend" type="submit">Send message →</button></div>
@@ -158,6 +158,6 @@
 <script src="assets/js/config.js?v=20270101-backend1" defer></script>
 <script src="assets/js/services/api-client.js" defer></script>
 <script src="assets/js/services/assistant-client.js" defer></script>
-<script src="assets/js/app.js" defer></script>
+<script src="assets/js/app.js?v=20270101-assistant-submit-fix1" defer></script>
 </body>
 </html>
