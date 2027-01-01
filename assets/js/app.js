@@ -1,3 +1,6 @@
+const promptStoreKey='aiCreatorToolkit.prompts.v2';
+const assetStoreKey='aiCreatorToolkit.assets.v2';
+const releaseStoreKey='aiCreatorToolkit.releases.v2';
 const storeKey='aiCreatorToolkit.projects.v2';
 const characterStoreKey='aiCreatorToolkit.characters.v2';
 const episodeStoreKey='aiCreatorToolkit.episodes.v2';
@@ -18,8 +21,6 @@ function goTo(page){document.querySelectorAll('.page').forEach(function(p){p.cla
 document.querySelectorAll('[data-page]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.page)})});
 document.querySelectorAll('[data-go]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.go)})});
 const form=document.getElementById('projectForm');
-document.getElementById('showProjectForm').addEventListener('click',function(){form.classList.remove('hidden');document.getElementById('projectName').focus()});
-document.getElementById('cancelProject').addEventListener('click',function(){form.classList.add('hidden')});
 function resetProjectForm(){editingProjectId=null;document.getElementById('projectFormTitle').textContent='Create a project';document.getElementById('saveProject').textContent='Create project';document.getElementById('projectName').value='';document.getElementById('projectDescription').value=''}
 function openProjectForm(project){resetProjectForm();if(project){editingProjectId=project.id;document.getElementById('projectFormTitle').textContent='Edit project';document.getElementById('saveProject').textContent='Update project';document.getElementById('projectName').value=project.name||'';document.getElementById('projectDescription').value=project.description||''}form.classList.remove('hidden');document.getElementById('projectName').focus()}
 document.getElementById('showProjectForm').addEventListener('click',function(){openProjectForm(null)});
@@ -63,7 +64,6 @@ function renderStoryboard(){const scenes=readScenes();const episodes=readEpisode
 renderProjects();renderDashboard();renderCharacters();renderEpisodes();
 renderStoryboard();
 
-const promptStoreKey='aiCreatorToolkit.prompts.v2';
 let editingPromptId=null;
 function readPrompts(){return readArray(promptStoreKey)}
 function writePrompts(items){return writeArray(promptStoreKey,items)}
@@ -81,8 +81,6 @@ document.getElementById('exportPromptsText').addEventListener('click',function()
 
 renderPrompts();
 
-const assetStoreKey='aiCreatorToolkit.assets.v2';
-const releaseStoreKey='aiCreatorToolkit.releases.v2';
 let editingAssetId=null,editingReleaseId=null;
 function readStore(key){return readArray(key)}
 function writeStore(key,items){return writeArray(key,items)}
@@ -109,11 +107,26 @@ document.getElementById('importWorkspaceFile').addEventListener('change',functio
 
 
 /* AI Assistant: backend-only model calls and opt-in workspace context. */
+let assistantStatusCheck=0;
 function renderAssistantStatus(){
  const status=document.getElementById('assistantConnectionStatus');if(!status)return;
- const connected=Boolean(window.ToolkitApi&&window.ToolkitApi.isConfigured);
- status.textContent=connected?'Backend configured · ready to chat':'Not connected · secure backend required';
- status.classList.toggle('assistant-status-ready',connected);
+ const checkId=++assistantStatusCheck;
+ if(!window.ToolkitApi||!window.ToolkitApi.isConfigured||typeof window.ToolkitApi.checkHealth!=='function'){
+  status.textContent='Not connected · secure backend required';
+  status.classList.toggle('assistant-status-ready',false);
+  return;
+ }
+ status.textContent='Checking AI service…';
+ status.classList.toggle('assistant-status-ready',false);
+ window.ToolkitApi.checkHealth().then(function(ready){
+  if(checkId!==assistantStatusCheck)return;
+  status.textContent=ready?'AI service online · ready to chat':'Backend unavailable · check Worker settings';
+  status.classList.toggle('assistant-status-ready',ready);
+ }).catch(function(){
+  if(checkId!==assistantStatusCheck)return;
+  status.textContent='Backend unavailable · check Worker settings';
+  status.classList.toggle('assistant-status-ready',false);
+ });
 }
 function appendAssistantMessage(role,message){
  const area=document.getElementById('assistantMessages'),article=document.createElement('article');
