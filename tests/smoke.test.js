@@ -431,7 +431,7 @@ test('API client uploads and downloads media using the signed-in session', async
   assert.equal(uploaded.file.id, 'media-id');
   assert.equal(calls[0].options.credentials, 'include');
   assert.equal(calls[0].options.body, file);
-  assert.equal(calls[0].options.headers.get('X-File-Name'), 'reference%20image.png');
+  assert.equal(calls[0].options.headers['X-File-Name'], 'reference%20image.png');
   const downloaded = await window.ToolkitApi.requestFile('/media/media-id');
   assert.equal(await downloaded.text(), 'media');
   assert.equal(calls[1].options.credentials, 'include');
