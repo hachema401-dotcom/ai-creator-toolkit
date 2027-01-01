@@ -111,3 +111,14 @@
 .assistant-compose-footer span{font-size:10px;color:var(--muted)}
 .assistant-compose-footer button:disabled{opacity:.6;cursor:wait}
 @media(max-width:620px){.assistant-status-row,.assistant-compose-footer{align-items:flex-start;flex-direction:column}.assistant-status{white-space:normal}.assistant-compose-footer button{width:100%}.assistant-message{max-width:100%}}
+
+/* Chat-style streaming polish */
+.assistant-messages{scroll-behavior:smooth;overscroll-behavior:contain}
+.assistant-message{animation:assistantMessageIn .18s ease-out}
+@keyframes assistantMessageIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.assistant-message-typing p{display:flex;align-items:center;gap:2px}
+.assistant-typing-dots{display:inline-block;animation:assistantDots 1s steps(4,end) infinite;overflow:hidden;width:0}
+@keyframes assistantDots{to{width:1.2em}}
+.assistant-retry{margin-top:9px;padding:6px 10px;border:1px solid #6b5735;border-radius:7px;background:#3a3021;color:#f4d49a;font-size:11px}
+.assistant-composer textarea{line-height:1.55;transition:border-color .16s ease,box-shadow .16s ease}
+.assistant-composer textarea:focus{box-shadow:0 0 0 3px #927cff22}
