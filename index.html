@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#10111b">
 <title>AI Creator Toolkit</title>
-<link rel="stylesheet" href="assets/css/app.css?v=20270101-chatstream1">
+<link rel="stylesheet" href="assets/css/app.css?v=20270101-public2">
 </head>
 <body>
 <section id="authGate" class="auth-gate" aria-labelledby="authTitle">
@@ -123,8 +123,17 @@
 <div class="form-row"><div class="field"><label for="assetStatus">Production status</label><select id="assetStatus"><option>Planned</option><option>Generating</option><option>Review</option><option>Approved</option><option>Final</option></select></div><div class="field"><label for="assetUrl">File URL or location</label><input id="assetUrl" maxlength="500" placeholder="Paste a share link or local file reference"></div></div>
 <div class="field"><label for="assetNotes">Notes</label><textarea id="assetNotes" placeholder="Version, tool used, feedback or next steps..."></textarea></div>
 <button class="primary" id="saveAsset">Save asset</button> <button class="secondary" id="cancelAsset">Cancel</button></div>
+<div class="panel media-library-panel">
+ <div class="panel-head"><div><h3>Cloud media library</h3><p class="notice">Private files belonging to your account only.</p></div><span id="mediaStatus">Storage setup pending</span></div>
+ <form id="mediaUploadForm" class="media-upload-form">
+  <div class="field"><label for="mediaFile">Upload a file</label><input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg,audio/mp4,application/pdf" required><small>Images, MP4/WebM video, audio and PDF · 25 MB per file · 250 MB per account</small></div>
+  <button class="primary" id="mediaUploadButton" type="submit">Upload to my library</button>
+ </form>
+ <p id="mediaUploadMessage" class="notice" role="status" aria-live="polite">Cloud storage activation is required before uploads can begin.</p>
+ <div id="mediaLibrary" class="media-library-list"><p class="notice">Your private uploads will appear here.</p></div>
+</div>
 <div class="prompt-toolbar"><div><label for="assetSearch">Search assets</label><input id="assetSearch" type="search" placeholder="Search names, notes or links..."></div><div><label for="assetFilter">Type</label><select id="assetFilter"><option value="">All types</option><option>Image</option><option>Video</option><option>Audio</option><option>Thumbnail</option><option>Other</option></select></div><div class="prompt-summary" id="assetSummary">0 assets</div></div>
-<div id="assetList" class="prompt-list"></div><p class="notice">This is currently an asset tracker, not a file host. Media uploads will be added in a later release.</p>
+<div id="assetList" class="prompt-list"></div><p class="notice">Use the cloud media library above to upload and manage files. Asset records below link media to your production workflow.</p>
 </section>
 <section class="page" id="page-publishing">
 <div class="heading-row"><div><div class="eyebrow">RELEASE WORKSPACE</div><h1>Publishing Center</h1><p>Prepare releases and keep track of where each episode is published.</p></div><button class="primary" id="showReleaseForm">＋ New release</button></div>
@@ -172,8 +181,8 @@
 </div>
 <script src="assets/js/services/storage.js" defer></script>
 <script src="assets/js/config.js?v=20270101-backend1" defer></script>
-<script src="assets/js/services/api-client.js?v=20270101-chatstream1" defer></script>
+<script src="assets/js/services/api-client.js?v=20270101-public2" defer></script>
 <script src="assets/js/services/assistant-client.js?v=20270101-chatstream1" defer></script>
-<script src="assets/js/app.js?v=20270101-chatstream1" defer></script>
+<script src="assets/js/app.js?v=20270101-public2" defer></script>
 </body>
 </html>
