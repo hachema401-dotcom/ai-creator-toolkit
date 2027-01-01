@@ -6,8 +6,29 @@ const characterStoreKey='aiCreatorToolkit.characters.v2';
 const episodeStoreKey='aiCreatorToolkit.episodes.v2';
 let editingProjectId=null;
 let editingEpisodeId=null;
+let currentUser=null;
+let syncQueue=Promise.resolve();
+let syncRevision=0;
+const workspaceStorageMap={
+ projects:storeKey,
+ characters:characterStoreKey,
+ episodes:episodeStoreKey,
+ scenes:'aiCreatorToolkit.scenes.v2',
+ prompts:promptStoreKey,
+ assets:assetStoreKey,
+ releases:releaseStoreKey
+};
+const lastUserStorageKey='aiCreatorToolkit.lastUserId.v1';
+const pendingSyncStorageKey='aiCreatorToolkit.pendingCloudSync.v1';
 function readArray(key){return window.ToolkitStorage.readArray(key)}
-function writeArray(key,items){return window.ToolkitStorage.writeArray(key,items)}
+function writeArray(key,items){
+ const saved=window.ToolkitStorage.writeArray(key,items);
+ if(saved&&currentUser){
+  const collection=Object.keys(workspaceStorageMap).find(function(name){return workspaceStorageMap[name]===key});
+  if(collection)syncWorkspaceCollection(collection,items);
+ }
+ return saved;
+}
 function safeHttpUrl(value){if(!value)return '';try{const url=new URL(value,window.location.href);return ['http:','https:'].includes(url.protocol)?url.href:''}catch(error){return ''}}
 function readEpisodes(){return readArray(episodeStoreKey)}
 function writeEpisodes(items){return writeArray(episodeStoreKey,items)}
@@ -26,7 +47,7 @@ function openProjectForm(project){resetProjectForm();if(project){editingProjectI
 document.getElementById('showProjectForm').addEventListener('click',function(){openProjectForm(null)});
 document.getElementById('cancelProject').addEventListener('click',function(){form.classList.add('hidden');resetProjectForm()});
 document.getElementById('saveProject').addEventListener('click',function(){const name=document.getElementById('projectName').value.trim();const description=document.getElementById('projectDescription').value.trim();if(!name){document.getElementById('projectName').focus();return}const projects=readProjects();const index=projects.findIndex(function(p){return p.id===editingProjectId});if(index>=0){projects[index]=Object.assign({},projects[index],{name:name,description:description,updatedAt:new Date().toISOString()})}else{projects.unshift({id:Date.now().toString(),name:name,description:description,createdAt:new Date().toISOString()})}if(!writeProjects(projects))return;form.classList.add('hidden');resetProjectForm();renderProjects();renderDashboard();populateProjectOptions()});
-function deleteProject(projectId){const project=readProjects().find(function(p){return p.id===projectId});if(!project)return;const episodes=readEpisodes().filter(function(ep){return ep.projectId===projectId});const episodeIds=new Set(episodes.map(function(ep){return ep.id}));const scenes=readStore('aiCreatorToolkit.scenes.v2');const removedScenes=scenes.filter(function(scene){return episodeIds.has(scene.episodeId)});const sceneIds=new Set(removedScenes.map(function(scene){return scene.id}));const dependent={characters:readCharacters().filter(function(ch){return ch.projectId===projectId}),episodes:episodes,scenes:removedScenes,assets:readStore('aiCreatorToolkit.assets.v2').filter(function(asset){return episodeIds.has(asset.episodeId)||sceneIds.has(asset.sceneId)}),releases:readStore('aiCreatorToolkit.releases.v2').filter(function(release){return episodeIds.has(release.episodeId)})};const count=Object.keys(dependent).reduce(function(total,key){return total+dependent[key].length},0);if(!window.confirm('Delete “'+project.name+'”? This will also delete '+count+' linked character, episode, scene, asset and release record(s). This cannot be undone. Export a backup first if you may need them.'))return;try{const mapping={projects:storeKey,characters:characterStoreKey,episodes:episodeStoreKey,scenes:'aiCreatorToolkit.scenes.v2',assets:'aiCreatorToolkit.assets.v2',releases:'aiCreatorToolkit.releases.v2'};const entries={};entries[mapping.projects]=readProjects().filter(function(p){return p.id!==projectId});entries[mapping.characters]=readCharacters().filter(function(ch){return ch.projectId!==projectId});entries[mapping.episodes]=readEpisodes().filter(function(ep){return ep.projectId!==projectId});entries[mapping.scenes]=scenes.filter(function(scene){return !episodeIds.has(scene.episodeId)});entries[mapping.assets]=readStore('aiCreatorToolkit.assets.v2').filter(function(asset){return !episodeIds.has(asset.episodeId)&&!sceneIds.has(asset.sceneId)});entries[mapping.releases]=readStore('aiCreatorToolkit.releases.v2').filter(function(release){return !episodeIds.has(release.episodeId)});window.ToolkitStorage.replaceArrays(entries);if(editingProjectId===projectId){form.classList.add('hidden');resetProjectForm()}renderProjects();renderDashboard();renderCharacters();renderEpisodes();renderStoryboard();renderAssets();renderReleases();populateProjectOptions()}catch(error){window.alert('The project could not be deleted safely. '+error.message)}}
+function deleteProject(projectId){const project=readProjects().find(function(p){return p.id===projectId});if(!project)return;const episodes=readEpisodes().filter(function(ep){return ep.projectId===projectId});const episodeIds=new Set(episodes.map(function(ep){return ep.id}));const scenes=readStore('aiCreatorToolkit.scenes.v2');const removedScenes=scenes.filter(function(scene){return episodeIds.has(scene.episodeId)});const sceneIds=new Set(removedScenes.map(function(scene){return scene.id}));const dependent={characters:readCharacters().filter(function(ch){return ch.projectId===projectId}),episodes:episodes,scenes:removedScenes,assets:readStore('aiCreatorToolkit.assets.v2').filter(function(asset){return episodeIds.has(asset.episodeId)||sceneIds.has(asset.sceneId)}),releases:readStore('aiCreatorToolkit.releases.v2').filter(function(release){return episodeIds.has(release.episodeId)})};const count=Object.keys(dependent).reduce(function(total,key){return total+dependent[key].length},0);if(!window.confirm('Delete “'+project.name+'”? This will also delete '+count+' linked character, episode, scene, asset and release record(s). This cannot be undone. Export a backup first if you may need them.'))return;try{const mapping={projects:storeKey,characters:characterStoreKey,episodes:episodeStoreKey,scenes:'aiCreatorToolkit.scenes.v2',assets:'aiCreatorToolkit.assets.v2',releases:'aiCreatorToolkit.releases.v2'};const entries={};entries[mapping.projects]=readProjects().filter(function(p){return p.id!==projectId});entries[mapping.characters]=readCharacters().filter(function(ch){return ch.projectId!==projectId});entries[mapping.episodes]=readEpisodes().filter(function(ep){return ep.projectId!==projectId});entries[mapping.scenes]=scenes.filter(function(scene){return !episodeIds.has(scene.episodeId)});entries[mapping.assets]=readStore('aiCreatorToolkit.assets.v2').filter(function(asset){return !episodeIds.has(asset.episodeId)&&!sceneIds.has(asset.sceneId)});entries[mapping.releases]=readStore('aiCreatorToolkit.releases.v2').filter(function(release){return !episodeIds.has(release.episodeId)});window.ToolkitStorage.replaceArrays(entries);syncAllWorkspaceCollections();if(editingProjectId===projectId){form.classList.add('hidden');resetProjectForm()}renderProjects();renderDashboard();renderCharacters();renderEpisodes();renderStoryboard();renderAssets();renderReleases();populateProjectOptions()}catch(error){window.alert('The project could not be deleted safely. '+error.message)}}
 function getProjectMetrics(projectId){const episodes=readEpisodes().filter(function(ep){return ep.projectId===projectId});const episodeIds=new Set(episodes.map(function(ep){return ep.id}));const scenes=readScenes().filter(function(scene){return episodeIds.has(scene.episodeId)});const assets=readStore(assetStoreKey).filter(function(asset){return episodeIds.has(asset.episodeId)||scenes.some(function(scene){return scene.id===asset.sceneId})});const published=episodes.filter(function(ep){return String(ep.status||'').toLowerCase()==='published'}).length;return {episodes:episodes.length,scenes:scenes.length,assets:assets.length,published:published,progress:episodes.length?Math.round(published/episodes.length*100):0}}
 function renderProjects(){const projects=readProjects();const list=document.getElementById('projectList');if(!projects.length){list.innerHTML='<div class="module-placeholder" style="grid-column:1/-1"><div class="quick-icon">▦</div><h3>No projects yet</h3><p>Create your first project to start organizing your video ideas.</p><button class="secondary" id="emptyCreate">＋ Create project</button></div>';document.getElementById('emptyCreate').addEventListener('click',function(){openProjectForm(null)});return}list.innerHTML=projects.map(function(p){const metrics=getProjectMetrics(p.id);return '<article class="project-card"><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.description||'No description added yet.')+'</p><div class="project-metrics"><span>'+metrics.episodes+' episodes</span><span>'+metrics.scenes+' scenes</span><span>'+metrics.assets+' assets</span></div><div class="project-progress"><div class="project-progress-label"><span>Episodes published</span><strong>'+metrics.published+'/'+metrics.episodes+' · '+metrics.progress+'%</strong></div><div class="project-progress-track" role="progressbar" aria-label="Published episodes" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+metrics.progress+'"><span style="width:'+metrics.progress+'%"></span></div></div><div class="card-actions"><button class="secondary" data-edit-project="'+escapeHtml(p.id)+'">Edit</button><button class="secondary" data-delete-project="'+escapeHtml(p.id)+'">Delete</button></div></article>'}).join('');list.querySelectorAll('[data-edit-project]').forEach(function(button){button.addEventListener('click',function(){const project=readProjects().find(function(p){return p.id===button.dataset.editProject});if(project)openProjectForm(project)})});list.querySelectorAll('[data-delete-project]').forEach(function(button){button.addEventListener('click',function(){deleteProject(button.dataset.deleteProject)})})}
 function getWorkflowAttention(){const projects=readProjects(),episodes=readEpisodes(),scenes=readScenes(),assets=readStore(assetStoreKey),releases=readStore(releaseStoreKey);const sceneEpisodeIds=new Set(scenes.map(function(scene){return scene.episodeId}));const missingScenes=episodes.filter(function(ep){return !sceneEpisodeIds.has(ep.id)}).length;const missingPrompts=scenes.filter(function(scene){return !String(scene.prompt||'').trim()}).length;const unfinishedAssets=assets.filter(function(asset){return !['approved','final'].includes(String(asset.status||'').toLowerCase())}).length;const unfinishedReleases=releases.filter(function(release){return !['published'].includes(String(release.status||'').toLowerCase())}).length;const items=[];if(!projects.length)items.push({label:'Create your first project',detail:'Start by giving your video idea a workspace.',page:'projects'});if(missingScenes)items.push({label:'Add storyboard scenes',detail:missingScenes+' episode'+(missingScenes===1?' has':'s have')+' no scenes yet.',page:'storyboard'});if(missingPrompts)items.push({label:'Complete scene prompts',detail:missingPrompts+' scene'+(missingPrompts===1?' needs':'s need')+' a generation prompt.',page:'storyboard'});if(unfinishedAssets)items.push({label:'Review production assets',detail:unfinishedAssets+' asset'+(unfinishedAssets===1?' is':'s are')+' not approved or final.',page:'assets'});if(unfinishedReleases)items.push({label:'Finish release preparation',detail:unfinishedReleases+' release'+(unfinishedReleases===1?' is':'s are')+' not published.',page:'publishing'});return items}
@@ -103,7 +124,7 @@ function downloadWorkspaceJson(name,data){const blob=new Blob([data],{type:'appl
 const workspaceStores={projects:storeKey,characters:characterStoreKey,episodes:episodeStoreKey,scenes:'aiCreatorToolkit.scenes.v2',prompts:'aiCreatorToolkit.prompts.v2',assets:assetStoreKey,releases:releaseStoreKey};
 document.getElementById('exportWorkspace').addEventListener('click',function(){const data={app:'AI Creator Toolkit',version:2,exportedAt:new Date().toISOString(),data:{}};Object.keys(workspaceStores).forEach(function(k){data.data[k]=readStore(workspaceStores[k])});downloadWorkspaceJson('ai-creator-toolkit-backup.json',JSON.stringify(data,null,2));document.getElementById('backupMessage').textContent='Backup exported. Keep this JSON file somewhere safe.'});
 document.getElementById('importWorkspaceButton').addEventListener('click',function(){document.getElementById('importWorkspaceFile').click()});
-document.getElementById('importWorkspaceFile').addEventListener('change',function(){const file=this.files&&this.files[0];if(!file)return;const input=this;const message=document.getElementById('backupMessage');if(file.size>5*1024*1024){message.textContent='This backup is larger than the 5 MB import limit.';input.value='';return}const reader=new FileReader();reader.onload=function(){try{const parsed=JSON.parse(reader.result);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('Invalid backup format.');const entries={};Object.keys(workspaceStores).forEach(function(k){if(Object.prototype.hasOwnProperty.call(parsed.data,k)){window.ToolkitStorage.validateRecordArray(parsed.data[k],k);entries[workspaceStores[k]]=parsed.data[k]}});if(!Object.keys(entries).length)throw new Error('No recognized toolkit records found.');if(!window.confirm('Import this backup? Existing data for included sections will be replaced. Export a backup first if you need to keep it.'))return;window.ToolkitStorage.replaceArrays(entries);renderProjects();renderDashboard();renderCharacters();renderEpisodes();renderStoryboard();renderPrompts();renderAssets();renderReleases();message.textContent='Backup imported and validated successfully.'}catch(e){message.textContent='Could not import this file: '+e.message}};reader.onerror=function(){message.textContent='Could not read this backup file.'};reader.readAsText(file);input.value=''});
+document.getElementById('importWorkspaceFile').addEventListener('change',function(){const file=this.files&&this.files[0];if(!file)return;const input=this;const message=document.getElementById('backupMessage');if(file.size>5*1024*1024){message.textContent='This backup is larger than the 5 MB import limit.';input.value='';return}const reader=new FileReader();reader.onload=function(){try{const parsed=JSON.parse(reader.result);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('Invalid backup format.');const entries={};Object.keys(workspaceStores).forEach(function(k){if(Object.prototype.hasOwnProperty.call(parsed.data,k)){window.ToolkitStorage.validateRecordArray(parsed.data[k],k);entries[workspaceStores[k]]=parsed.data[k]}});if(!Object.keys(entries).length)throw new Error('No recognized toolkit records found.');if(!window.confirm('Import this backup? Existing data for included sections will be replaced. Export a backup first if you need to keep it.'))return;window.ToolkitStorage.replaceArrays(entries);syncAllWorkspaceCollections();renderProjects();renderDashboard();renderCharacters();renderEpisodes();renderStoryboard();renderPrompts();renderAssets();renderReleases();message.textContent='Backup imported and validated successfully.'}catch(e){message.textContent='Could not import this file: '+e.message}};reader.onerror=function(){message.textContent='Could not read this backup file.'};reader.readAsText(file);input.value=''});
 
 
 /* AI Assistant: streaming replies and locally saved conversation history. */
@@ -193,7 +214,146 @@ document.getElementById('assistantInput').addEventListener('keydown',function(ev
  if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();document.getElementById('assistantForm').requestSubmit()}
 });
 document.querySelectorAll('[data-assistant-prompt]').forEach(function(button){button.addEventListener('click',function(){const input=document.getElementById('assistantInput');input.value=button.dataset.assistantPrompt;input.focus()})});
-restoreAssistantHistory();
-renderAssistantStatus();
+/* Public accounts and cloud workspace sync. */
+function setWorkspaceStatus(message,warning){
+ const status=document.getElementById('workspaceStatus');
+ if(!status)return;
+ status.textContent=message;
+ status.classList.toggle('status-warning',Boolean(warning));
+}
+function localWorkspaceSnapshot(){
+ const snapshot={};
+ Object.keys(workspaceStorageMap).forEach(function(name){snapshot[name]=readArray(workspaceStorageMap[name])});
+ return snapshot;
+}
+function clearLocalWorkspace(){
+ Object.keys(workspaceStorageMap).forEach(function(name){window.localStorage.removeItem(workspaceStorageMap[name])});
+ window.localStorage.removeItem(assistantHistoryKey);
+ window.localStorage.removeItem(pendingSyncStorageKey);
+}
+function syncWorkspaceCollection(collection,records){
+ if(!currentUser||!window.ToolkitApi)return Promise.resolve();
+ window.localStorage.setItem(pendingSyncStorageKey,'1');
+ const revision=++syncRevision;
+ const task=syncQueue.then(function(){
+  return window.ToolkitApi.request('/workspace/sync',{method:'POST',body:{collection:collection,records:records}});
+ }).then(function(){
+  if(revision===syncRevision)window.localStorage.removeItem(pendingSyncStorageKey);
+  setWorkspaceStatus('● Cloud saved',false);
+ });
+ syncQueue=task.catch(function(error){
+  setWorkspaceStatus('● Sync needs attention',true);
+  console.error('Cloud workspace sync failed:',error);
+ });
+ return syncQueue;
+}
+function syncAllWorkspaceCollections(snapshot){
+ const data=snapshot||localWorkspaceSnapshot();
+ let chain=syncQueue;
+ Object.keys(workspaceStorageMap).forEach(function(collection){
+  chain=chain.then(function(){
+   return window.ToolkitApi.request('/workspace/sync',{
+    method:'POST',body:{collection:collection,records:Array.isArray(data[collection])?data[collection]:[]}
+   });
+  });
+ });
+ const revision=++syncRevision;
+ const task=chain.then(function(){
+  if(revision===syncRevision)window.localStorage.removeItem(pendingSyncStorageKey);
+  setWorkspaceStatus('● Cloud saved',false);
+ });
+ syncQueue=task.catch(function(error){
+  setWorkspaceStatus('● Sync needs attention',true);
+  console.error('Cloud workspace sync failed:',error);
+ });
+ return syncQueue;
+}
+function hydrateLocalWorkspace(collections){
+ Object.keys(workspaceStorageMap).forEach(function(collection){
+  const records=collections&&Array.isArray(collections[collection])?collections[collection]:[];
+  window.localStorage.setItem(workspaceStorageMap[collection],JSON.stringify(records));
+ });
+}
+function renderFullWorkspace(){
+ renderDashboard();renderProjects();renderCharacters();renderEpisodes();renderStoryboard();
+ renderPrompts();renderAssets();renderReleases();restoreAssistantHistory();renderAssistantStatus();
+}
+let authMode='login';
+function setAuthMode(mode){
+ authMode=mode==='register'?'register':'login';
+ document.getElementById('authTitle').textContent=authMode==='register'?'Create your account':'Welcome back';
+ document.getElementById('authDescription').textContent=authMode==='register'?'Create a free account to start your own private creator workspace.':'Sign in to access your projects and continue creating.';
+ document.getElementById('authSubmit').textContent=authMode==='register'?'Create account':'Sign in';
+ document.getElementById('authToggle').textContent=authMode==='register'?'Already have an account? Sign in':'New here? Create an account';
+ document.getElementById('authPassword').autocomplete=authMode==='register'?'new-password':'current-password';
+ document.getElementById('authMessage').textContent='';
+}
+async function finishAuthentication(user){
+ const previousUser=window.localStorage.getItem(lastUserStorageKey);
+ if(previousUser&&previousUser!=='signed-out'&&previousUser!==user.id)clearLocalWorkspace();
+ const localSnapshot=localWorkspaceSnapshot();
+ const pending=window.localStorage.getItem(pendingSyncStorageKey)==='1';
+ const response=await window.ToolkitApi.request('/workspace');
+ const remote=response&&response.collections?response.collections:{};
+ const remoteHasData=Object.keys(remote).some(function(key){return Array.isArray(remote[key])&&remote[key].length>0});
+ if(pending||!remoteHasData){
+  currentUser=user;
+  await syncAllWorkspaceCollections(localSnapshot);
+ }else{
+  hydrateLocalWorkspace(remote);
+ }
+ window.localStorage.setItem(lastUserStorageKey,user.id);
+ showAuthenticatedWorkspace(user);
+}
+function showAuthenticatedWorkspace(user){
+ currentUser=user;
+ document.getElementById('authGate').hidden=true;
+ document.querySelector('.app').classList.remove('auth-locked');
+ const email=user.email||'Creator';
+ document.getElementById('accountLabel').textContent=email;
+ document.getElementById('accountAvatar').textContent=email.charAt(0).toUpperCase();
+ setWorkspaceStatus('● Cloud workspace',false);
+ renderFullWorkspace();
+}
+async function initializeAuthentication(){
+ const gate=document.getElementById('authGate');
+ document.getElementById('authToggle').addEventListener('click',function(){setAuthMode(authMode==='login'?'register':'login')});
+ document.getElementById('authForm').addEventListener('submit',async function(event){
+  event.preventDefault();
+  const email=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPassword').value;
+  const message=document.getElementById('authMessage');
+  const submit=document.getElementById('authSubmit');
+  submit.disabled=true;message.textContent=authMode==='register'?'Creating your account…':'Signing in…';
+  try{
+   const endpoint=authMode==='register'?'/auth/register':'/auth/login';
+   const result=await window.ToolkitApi.request(endpoint,{method:'POST',body:{email:email,password:password}});
+   await finishAuthentication(result.user);
+  }catch(error){message.textContent=error.message||'Could not sign in. Please try again.'}
+  finally{submit.disabled=false}
+ });
+ document.getElementById('signOutButton').addEventListener('click',async function(){
+  if(!window.confirm('Sign out of your creator workspace?'))return;
+  await syncQueue;
+  if(window.localStorage.getItem(pendingSyncStorageKey)==='1'){
+   window.alert('Your latest changes have not synced yet. Please check your connection before signing out.');
+   return;
+  }
+  try{await window.ToolkitApi.request('/auth/logout',{method:'POST',body:{}})}catch(error){
+   window.alert('Could not securely sign out. Please try again.');return;
+  }
+  currentUser=null;clearLocalWorkspace();window.localStorage.setItem(lastUserStorageKey,'signed-out');
+  document.querySelector('.app').classList.add('auth-locked');gate.hidden=false;
+  document.getElementById('authForm').reset();setAuthMode('login');
+ });
+ gate.hidden=true;
+ try{
+  const result=await window.ToolkitApi.request('/auth/me');
+  await finishAuthentication(result.user);
+ }catch(error){
+  currentUser=null;gate.hidden=false;document.querySelector('.app').classList.add('auth-locked');
+  setWorkspaceStatus('● Sign in required',false);
+ }
+}
 
-renderAssets();renderReleases();
+initializeAuthentication();
