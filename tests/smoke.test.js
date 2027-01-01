@@ -410,3 +410,29 @@ test('Worker protects cloud workspace routes and reports missing R2 binding clea
   assert.equal(media.status, 503);
   assert.match((await media.json()).error, /not configured/i);
 });
+
+
+test('API client uploads and downloads media using the signed-in session', async () => {
+  const calls = [];
+  const window = {
+    AI_CREATOR_CONFIG: { apiBaseUrl: 'https://api.example.test' },
+    location: { origin: 'https://toolkit.example' }
+  };
+  const file = { name: 'reference image.png', type: 'image/png', size: 123, marker: 'file-body' };
+  const fetch = async (url, options) => {
+    calls.push({ url, options });
+    if (options && options.method === 'POST') {
+      return { ok: true, status: 201, json: async () => ({ ok: true, file: { id: 'media-id' } }) };
+    }
+    return { ok: true, status: 200, blob: async () => new Blob(['media']) };
+  };
+  vm.runInNewContext(read('assets/js/services/api-client.js'), { window, URL, Headers, fetch, Blob });
+  const uploaded = await window.ToolkitApi.requestBinary('/media/upload', file);
+  assert.equal(uploaded.file.id, 'media-id');
+  assert.equal(calls[0].options.credentials, 'include');
+  assert.equal(calls[0].options.body, file);
+  assert.equal(calls[0].options.headers.get('X-File-Name'), 'reference%20image.png');
+  const downloaded = await window.ToolkitApi.requestFile('/media/media-id');
+  assert.equal(await downloaded.text(), 'media');
+  assert.equal(calls[1].options.credentials, 'include');
+});
