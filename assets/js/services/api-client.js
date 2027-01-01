@@ -22,7 +22,7 @@
       method: settings.method || (settings.body === undefined ? 'GET' : 'POST'),
       headers,
       body: settings.body === undefined ? undefined : JSON.stringify(settings.body),
-      credentials: 'omit',
+      credentials: 'include',
       mode: 'cors'
     });
     if (response.status === 204) return null;
@@ -45,7 +45,7 @@
     headers.set('Content-Type', 'application/json');
     const response = await fetch(getBaseUrl() + path, {
       method: 'POST', headers, body: JSON.stringify(settings.body || {}),
-      credentials: 'omit', mode: 'cors'
+      credentials: 'include', mode: 'cors'
     });
     if (!response.ok) {
       let message = 'Backend request failed with status ' + response.status + '.';
