@@ -132,7 +132,7 @@ test('API client rejects unsafe paths and reports an unconfigured backend', asyn
   await assert.rejects(window.ToolkitApi.request('//outside.example/path'), /one slash/);
 });
 
-test('API client sends JSON without cookie credentials when configured', async () => {
+test('API client sends JSON with secure session cookies when configured', async () => {
   let captured;
   const window = {
     AI_CREATOR_CONFIG: { apiBaseUrl: 'https://api.example.test/' },
@@ -147,7 +147,7 @@ test('API client sends JSON without cookie credentials when configured', async (
   const result = await window.ToolkitApi.request('/health', { method: 'POST', body: { check: true } });
   assert.deepEqual(result, { ok: true });
   assert.equal(captured.url, 'https://api.example.test/health');
-  assert.equal(captured.options.credentials, 'omit');
+  assert.equal(captured.options.credentials, 'include');
   assert.equal(captured.options.headers.get('Content-Type'), 'application/json');
   assert.equal(captured.options.body, JSON.stringify({ check: true }));
 });
@@ -321,6 +321,7 @@ test('application initializes fully and registers a working assistant submit han
   const document = {
     getElementById: getElement,
     querySelectorAll() { return []; },
+    querySelector() { return { classList: { add() {}, remove() {}, toggle() {} } }; },
     createElement(tag) { return getElement('created:' + tag); },
     body: { appendChild() {} }
   };
@@ -330,13 +331,14 @@ test('application initializes fully and registers a working assistant submit han
     scrollTo() {},
     confirm() { return false; },
     alert() {},
+    localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
     ToolkitStorage: {
       readArray() { return []; },
       writeArray() { return true; },
       replaceArrays() { return true; },
       validateRecordArray() {}
     },
-    ToolkitApi: { isConfigured: true, checkHealth: async () => true },
+    ToolkitApi: { isConfigured: true, checkHealth: async () => true, request: async () => { throw new Error('Not signed in'); } },
     ToolkitAssistant: {
       async sendMessage(message) { sentMessage = message; return 'Test reply'; }
     }
@@ -365,7 +367,7 @@ test('API health check verifies the live AI and rate-limit bindings', async () =
   };
   const fetch = async () => ({
     ok: true, status: 200,
-    json: async () => ({ ok: true, aiBinding: true, chatLimiter: true })
+    json: async () => ({ ok: true, aiBinding: true, chatLimiter: true, databaseBinding: true })
   });
   vm.runInNewContext(read('assets/js/services/api-client.js'), { window, URL, Headers, fetch });
   assert.equal(await window.ToolkitApi.checkHealth(), true);
