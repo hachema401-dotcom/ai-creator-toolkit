@@ -2,60 +2,55 @@
 
 An open-source workspace for planning, scripting, and organizing AI-generated video projects.
 
-## What it does
+## Creator workspace
 
-AI Creator Toolkit keeps a video project organized from the first idea through production planning and release tracking.
-
-### Creator workspace
-
-- **Dashboard** — live counts, project-level production progress, and actionable next steps for episodes without scenes, scenes without prompts, unfinished assets, and unreleased items.
-- **Projects** — create, edit, and delete video series; deleting a project safely removes its linked characters, episodes, scenes, assets, and release records after confirmation. Deleting an episode or scene also removes its dependent records.
-- **Characters** — reusable character profiles with appearance, personality, and project assignment.
-- **Episodes** — episode outlines with hooks, story development, endings, and production status.
-- **Storyboard** — numbered scenes with shot type, visual direction, character action, camera direction, dialogue, duration, and generation prompt.
-- **Prompt Library** — save, search, filter, copy, and export reusable prompts.
-- **AI Assistant** — a creator-focused chat interface with suggested workflows and optional, limited workspace context. Live replies require a configured secure backend.
-- **Production & Assets** — track generated media and link assets to episodes and scenes.
-- **Publishing Center** — plan platforms, release dates, statuses, and published links.
-- **Developer Hub** — export and import a workspace backup as JSON.
+- **Dashboard** — live counts, production progress, and actionable next steps.
+- **Projects, characters and episodes** — organize a series and its recurring cast.
+- **Storyboard** — plan numbered scenes, shots, action, camera direction, dialogue and generation prompts.
+- **Prompt Library** — save, search, filter and export reusable prompts.
+- **AI Assistant** — creator-focused chat powered by the secure Cloudflare Workers AI backend.
+- **Production & Assets** — track media and link assets to episodes and scenes.
+- **Publishing Center** — plan platforms, release dates, statuses and public links.
+- **Developer Hub** — export and import a JSON workspace backup.
 
 ## Run it locally
 
-This is a static front-end project. You can open `index.html` in a browser or serve the repository with any static file server.
-
-No package installation is required for the application.
+The frontend is static HTML, CSS and JavaScript. Open index.html or serve the repository with a static file server. No frontend package installation is required.
 
 ## Data and privacy
 
-- Project data is currently stored in the browser using `localStorage`.
-- Use the Developer Hub to export a JSON backup regularly.
-- Import validates the backup structure and record IDs before replacing the included sections.
-- Browser data is local to that browser and device; it is not automatically synchronized to an account or cloud.
-- Do not put private API keys or provider secrets in front-end JavaScript.
+- Workspace records are stored in browser localStorage; they are not automatically synced between devices.
+- Export a backup regularly from the Developer Hub.
+- Workspace context is off by default. When enabled, a short summary is sent with the assistant request.
+- Never put provider credentials in frontend files or commit secrets to GitHub.
 
 ## Architecture
 
-- `index.html` — application shell and page markup.
-- `assets/css/app.css` — visual design and responsive layout.
-- `assets/js/app.js` — UI behavior and creator workflows.
-- `assets/js/services/storage.js` — browser persistence and backup validation.
-- `assets/js/config.js` — public backend URL configuration (no secrets).
-- `assets/js/services/api-client.js` — secure backend request boundary.
-- `assets/js/services/assistant-client.js` — validates assistant messages and calls the backend chat endpoint.
-- `tests/smoke.test.js` — automated source and service tests.
+- index.html — application shell.
+- assets/css/app.css — responsive styling.
+- assets/js/app.js — application workflows and UI.
+- assets/js/services/storage.js — local persistence and backup validation.
+- assets/js/config.js — public Worker URL only.
+- assets/js/services/api-client.js — API request boundary and live health check.
+- assets/js/services/assistant-client.js — assistant request validation.
+- worker.js — Cloudflare Workers AI API, origin checks, and rate limiting.
+- wrangler.toml — Worker entrypoint and bindings.
+- tests/smoke.test.js — source, service, startup and assistant-submit regression tests.
 
-The AI Assistant UI and provider-neutral client are in place, but no live AI model is connected yet. Configure apiBaseUrl in assets/js/config.js with your backend URL. The backend must implement POST /assistant/chat and return JSON with a non-empty reply string. It must keep provider credentials server-side, authenticate users, validate input, enforce rate limits, and handle model-provider calls. Workspace context is off by default and only a limited summary is sent when the user opts in. No cloud database, authentication system, or publishing provider is connected yet. A production backend must keep provider credentials server-side and enforce authentication, authorization, validation, and rate limits.
+## AI backend
 
-## Run automated tests
+The frontend calls POST /assistant/chat on the Cloudflare Worker. The Worker uses its AI binding and CHAT_LIMITER binding; provider credentials are not stored in the browser. GET /api/health reports whether both bindings are available, and the UI checks this endpoint rather than treating a configured URL as proof that the AI is online.
+
+The endpoint currently uses an origin allowlist and Cloudflare rate limiting. An origin allowlist is not user authentication, so this is not a complete production identity system. Do not treat workspace data as cloud-synced or private to a signed-in account; there is no account system or cloud database yet.
+
+## Tests
 
 Requires Node.js 20 or newer:
 
-```bash
-node --test tests/smoke.test.js
-```
+    node --test tests/smoke.test.js
 
-GitHub Actions runs the same suite for pushes and pull requests targeting `version-2`.
+GitHub Actions runs the suite for pushes and pull requests on main and version-2.
 
-## Development branch
+## Branches
 
-Active improvements are being made on `version-2`. The `main` branch remains separate and is not changed by development commits.
+main is the published GitHub Pages branch. version-2 is the active development branch. Shared fixes should be applied to both until the branches are deliberately reconciled.
