@@ -135,7 +135,7 @@ export default {
       "Referrer-Policy": "no-referrer",
       "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-      "Cross-Origin-Resource-Policy": "same-site",
+      "Cross-Origin-Resource-Policy": "cross-origin",
       "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       "Cache-Control": "no-store"
     });
