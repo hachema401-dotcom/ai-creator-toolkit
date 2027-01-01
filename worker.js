@@ -139,7 +139,7 @@ export default {
       return new Response(null, { status: origin && !allowedOrigin ? 403 : 204, headers });
     }
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ ok: true, service: "AI Creator Toolkit", aiBinding: Boolean(env.AI), chatLimiter: Boolean(env.CHAT_LIMITER), databaseBinding: Boolean(env.DB) });
+      return json({ ok: true, service: "AI Creator Toolkit", aiBinding: Boolean(env.AI), chatLimiter: Boolean(env.CHAT_LIMITER), databaseBinding: Boolean(env.DB), mediaBinding: Boolean(env.MEDIA) });
     }
 
     if (url.pathname === "/auth/register" && request.method === "POST") {
@@ -246,6 +246,101 @@ export default {
       return json({ ok: true, collection, count: records.length, updatedAt: now });
     }
 
+    if (url.pathname === "/media" && request.method === "GET") {
+      if (!requireOrigin()) return json({ error: "Origin not allowed." }, 403);
+      if (!env.DB || !env.MEDIA) return json({ error: "Cloud media storage is not configured yet." }, 503);
+      const user = await getSession(request, env);
+      if (!user) return json({ error: "Please sign in to view your media library." }, 401);
+      const rows = await env.DB.prepare(
+        "SELECT id,file_name,content_type,size_bytes,created_at FROM media_assets WHERE user_id=? ORDER BY created_at DESC LIMIT 200"
+      ).bind(user.id).all();
+      return json({ ok: true, files: (rows.results || []).map(row => ({
+        id: row.id, name: row.file_name, type: row.content_type, size: row.size_bytes,
+        createdAt: row.created_at, url: "/media/" + row.id
+      })) });
+    }
+
+    if (url.pathname === "/media/upload" && request.method === "POST") {
+      if (!requireOrigin()) return json({ error: "Origin not allowed." }, 403);
+      if (!env.DB || !env.MEDIA) return json({ error: "Cloud media storage is not configured yet. The storage bucket still needs to be enabled." }, 503);
+      const user = await getSession(request, env);
+      if (!user) return json({ error: "Please sign in before uploading files." }, 401);
+      const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+      const allowedTypes = new Set([
+        "image/jpeg","image/png","image/webp","image/gif",
+        "video/mp4","video/webm",
+        "audio/mpeg","audio/wav","audio/ogg","audio/mp4",
+        "application/pdf"
+      ]);
+      if (!allowedTypes.has(contentType)) return json({ error: "This file type is not supported. Upload an image, video, audio file or PDF." }, 415);
+      const declaredSize = Number(request.headers.get("Content-Length") || 0);
+      if (declaredSize > 25 * 1024 * 1024) return json({ error: "Each file must be 25 MB or smaller." }, 413);
+      const bytes = await request.arrayBuffer();
+      const size = bytes.byteLength;
+      if (!size || size > 25 * 1024 * 1024) return json({ error: "Each file must be between 1 byte and 25 MB." }, 413);
+      const usage = await env.DB.prepare(
+        "SELECT COALESCE(SUM(size_bytes),0) AS used_bytes FROM media_assets WHERE user_id=?"
+      ).bind(user.id).first();
+      if (Number(usage?.used_bytes || 0) + size > 250 * 1024 * 1024) {
+        return json({ error: "Your media library has reached its 250 MB storage limit." }, 413);
+      }
+      const rawName = request.headers.get("X-File-Name") || "upload";
+      const fileName = rawName.replace(/[\\/\\r\\n\\0-\\x1f\\x7f]/g, "_").trim().slice(0, 180) || "upload";
+      const id = crypto.randomUUID();
+      const objectKey = user.id + "/" + id;
+      const createdAt = new Date().toISOString();
+      await env.MEDIA.put(objectKey, bytes, {
+        httpMetadata: { contentType: contentType },
+        customMetadata: { userId: user.id, originalName: fileName }
+      });
+      try {
+        await env.DB.prepare(
+          "INSERT INTO media_assets (id,user_id,object_key,file_name,content_type,size_bytes,created_at) VALUES (?,?,?,?,?,?,?)"
+        ).bind(id, user.id, objectKey, fileName, contentType, size, createdAt).run();
+      } catch (error) {
+        await env.MEDIA.delete(objectKey);
+        throw error;
+      }
+      return json({ ok: true, file: { id, name: fileName, type: contentType, size, createdAt, url: "/media/" + id } }, 201);
+    }
+
+    const mediaMatch = url.pathname.match(/^\\/media\\/([0-9a-f-]{36})$/i);
+    if (mediaMatch && request.method === "GET") {
+      if (!requireOrigin()) return json({ error: "Origin not allowed." }, 403);
+      if (!env.DB || !env.MEDIA) return json({ error: "Cloud media storage is not configured yet." }, 503);
+      const user = await getSession(request, env);
+      if (!user) return json({ error: "Please sign in to view this file." }, 401);
+      const row = await env.DB.prepare(
+        "SELECT object_key,file_name,content_type,size_bytes FROM media_assets WHERE id=? AND user_id=? LIMIT 1"
+      ).bind(mediaMatch[1], user.id).first();
+      if (!row) return json({ error: "File not found." }, 404);
+      const object = await env.MEDIA.get(row.object_key);
+      if (!object) return json({ error: "File is no longer available." }, 404);
+      const safeName = row.file_name.replace(/["\\\\\\r\\n]/g, "_");
+      const fileHeaders = new Headers(headers);
+      fileHeaders.set("Content-Type", row.content_type);
+      fileHeaders.set("Content-Length", String(row.size_bytes));
+      fileHeaders.set("Content-Disposition", /^(image|video|audio)\\//.test(row.content_type)
+        ? "inline; filename*=UTF-8''" + encodeURIComponent(safeName)
+        : "attachment; filename*=UTF-8''" + encodeURIComponent(safeName));
+      fileHeaders.set("Cache-Control", "private, no-store");
+      fileHeaders.set("X-Content-Type-Options", "nosniff");
+      return new Response(object.body, { status: 200, headers: fileHeaders });
+    }
+    if (mediaMatch && request.method === "DELETE") {
+      if (!requireOrigin()) return json({ error: "Origin not allowed." }, 403);
+      if (!env.DB || !env.MEDIA) return json({ error: "Cloud media storage is not configured yet." }, 503);
+      const user = await getSession(request, env);
+      if (!user) return json({ error: "Please sign in to delete this file." }, 401);
+      const row = await env.DB.prepare(
+        "SELECT object_key FROM media_assets WHERE id=? AND user_id=? LIMIT 1"
+      ).bind(mediaMatch[1], user.id).first();
+      if (!row) return json({ error: "File not found." }, 404);
+      await env.MEDIA.delete(row.object_key);
+      await env.DB.prepare("DELETE FROM media_assets WHERE id=? AND user_id=?").bind(mediaMatch[1], user.id).run();
+      return json({ ok: true });
+    }
+
     if (url.pathname === "/assistant/chat" && request.method === "POST") {
       if (!requireOrigin()) return json({ error: "Origin not allowed." }, 403);
       if (!env.AI || !env.CHAT_LIMITER) return json({ error: "AI service is not configured." }, 503);
@@ -290,7 +385,7 @@ export default {
       }
     }
 
-    if (["/auth/register","/auth/login","/auth/logout","/auth/me","/workspace","/workspace/sync","/assistant/chat"].includes(url.pathname)) {
+    if (["/auth/register","/auth/login","/auth/logout","/auth/me","/workspace","/workspace/sync","/assistant/chat","/media","/media/upload"].includes(url.pathname)) {
       return json({ error: "Method not allowed." }, 405);
     }
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found.", { status: 404 });
