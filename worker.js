@@ -27,7 +27,7 @@ export default {
       return new Response("window.AI_CREATOR_CONFIG = Object.freeze({ apiBaseUrl: 'https://ai-creator-toolkit-assistant.hachema401.workers.dev' });", { headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" } });
     }
     if (request.method === "OPTIONS") return new Response(null, { status: origin && !allowedOrigin ? 403 : 204, headers });
-    if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "AI Creator Toolkit", aiBinding: Boolean(env.AI) });
+    if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "AI Creator Toolkit", aiBinding: Boolean(env.AI), chatLimiter: Boolean(env.CHAT_LIMITER) });
     if (url.pathname === "/assistant/chat" && request.method === "POST") {
       if (!allowedOrigin) return json({ error: "Origin not allowed." }, 403);
       if (!env.AI || !env.CHAT_LIMITER) return json({ error: "AI service is not configured." }, 503);
@@ -36,12 +36,12 @@ export default {
       if (!limit.success) return json({ error: "Too many messages. Please wait a minute and try again." }, 429);
       if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/json")) return json({ error: "Content-Type must be application/json." }, 415);
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
-      if (declaredLength > 8000) return json({ error: "Message is too large." }, 413);
+      if (declaredLength > 16000) return json({ error: "Message is too large." }, 413);
       let body;
-      try { const raw = await request.text(); if (raw.length > 8000) return json({ error: "Message is too large." }, 413); body = JSON.parse(raw); }
+      try { const raw = await request.text(); if (raw.length > 12000) return json({ error: "Message is too large." }, 413); body = JSON.parse(raw); }
       catch { return json({ error: "Invalid JSON body." }, 400); }
       const message = typeof body?.message === "string" ? body.message.trim() : "";
-      if (!message || message.length > 2000) return json({ error: "Enter a message of 1–2,000 characters." }, 400);
+      if (!message || message.length > 4000) return json({ error: "Enter a message of 1–4,000 characters." }, 400);
       let context = "";
       try { context = body?.context && typeof body.context === "object" ? JSON.stringify(body.context).slice(0, 3000) : ""; }
       catch { return json({ error: "Workspace context could not be read." }, 400); }
@@ -65,6 +65,6 @@ export default {
       } catch (error) { console.error("AI Creator Toolkit model request failed", error); return json({ error: "The AI service could not complete the request. Please try again shortly." }, 502); }
     }
     if (url.pathname === "/assistant/chat") return json({ error: "Method not allowed." }, 405);
-    return env.ASSETS.fetch(request);
+    return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found.", { status: 404 });
   }
 };
