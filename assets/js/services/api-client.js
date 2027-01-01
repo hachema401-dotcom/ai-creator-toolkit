@@ -38,5 +38,13 @@
     }
     return data;
   }
-  root.ToolkitApi = Object.freeze({ isConfigured: Boolean(baseUrl), request });
+  async function checkHealth() {
+    try {
+      const result = await request('/api/health');
+      return Boolean(result && result.ok && result.aiBinding && result.chatLimiter);
+    } catch (error) {
+      return false;
+    }
+  }
+  root.ToolkitApi = Object.freeze({ isConfigured: Boolean(baseUrl), request, checkHealth });
 })(window);
