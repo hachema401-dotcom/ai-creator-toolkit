@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#10111b">
 <title>AI Creator Toolkit</title>
-<link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/app.css?v=20270101-chatstream1">
 </head>
 <body>
 <div class="app">
@@ -134,7 +134,7 @@
 <form id="assistantForm" class="assistant-composer">
 <label class="assistant-context-toggle"><input id="assistantIncludeContext" type="checkbox"> Include a summary of my workspace in this message</label>
 <textarea id="assistantInput" maxlength="4000" rows="3" placeholder="Ask for a story idea, a stronger hook, a scene prompt..." aria-label="Message for AI Assistant"></textarea>
-<div class="assistant-compose-footer"><span>Maximum 4,000 characters. Workspace context is optional and off by default.</span><button class="primary" id="assistantSend" type="submit">Send message →</button></div>
+<div class="assistant-compose-footer"><span>Enter to send · Shift + Enter for a new line. Chat history is saved in this browser.</span><button class="primary" id="assistantSend" type="submit">Send message →</button></div>
 </form>
 <p class="notice">Messages are processed by the secure Cloudflare Worker. Workspace context is optional and stays off unless you enable it. Provider credentials are kept on the server.</p>
 </div>
@@ -156,8 +156,8 @@
 </div>
 <script src="assets/js/services/storage.js" defer></script>
 <script src="assets/js/config.js?v=20270101-backend1" defer></script>
-<script src="assets/js/services/api-client.js?v=20270101-healthcheck1" defer></script>
-<script src="assets/js/services/assistant-client.js" defer></script>
-<script src="assets/js/app.js?v=20270101-full-audit-fix1" defer></script>
+<script src="assets/js/services/api-client.js?v=20270101-chatstream1" defer></script>
+<script src="assets/js/services/assistant-client.js?v=20270101-chatstream1" defer></script>
+<script src="assets/js/app.js?v=20270101-chatstream1" defer></script>
 </body>
 </html>
