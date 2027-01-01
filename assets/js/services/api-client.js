@@ -38,6 +38,23 @@
     }
     return data;
   }
+  async function requestStream(path, options) {
+    if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) throw new TypeError('API paths must begin with one slash.');
+    const settings = options || {};
+    const headers = new Headers(settings.headers || {});
+    headers.set('Content-Type', 'application/json');
+    const response = await fetch(getBaseUrl() + path, {
+      method: 'POST', headers, body: JSON.stringify(settings.body || {}),
+      credentials: 'omit', mode: 'cors'
+    });
+    if (!response.ok) {
+      let message = 'Backend request failed with status ' + response.status + '.';
+      try { const data = await response.json(); if (data && typeof data.error === 'string') message = data.error; } catch (error) {}
+      throw new Error(message);
+    }
+    if (!response.body) throw new Error('The backend did not provide a response stream.');
+    return response;
+  }
   async function checkHealth() {
     try {
       const result = await request('/api/health');
@@ -46,5 +63,5 @@
       return false;
     }
   }
-  root.ToolkitApi = Object.freeze({ isConfigured: Boolean(baseUrl), request, checkHealth });
+  root.ToolkitApi = Object.freeze({ isConfigured: Boolean(baseUrl), request, requestStream, checkHealth });
 })(window);
