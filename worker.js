@@ -335,7 +335,7 @@ export default {
       if (!user) return json({ error: "Please sign in to delete this file." }, 401);
       const row = await env.DB.prepare(
         "SELECT object_key FROM media_assets WHERE id=? AND user_id=? LIMIT 1"
-      ).bind(mediaMatch[1], user.id).first();
+      ).bind(mediaMatch, user.id).first();
       if (!row) return json({ error: "File not found." }, 404);
       await env.MEDIA.delete(row.object_key);
       await env.DB.prepare("DELETE FROM media_assets WHERE id=? AND user_id=?").bind(mediaMatch[1], user.id).run();
