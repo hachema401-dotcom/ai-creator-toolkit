@@ -1,4 +1,4 @@
-/* Future backend boundary. Never put provider API keys in browser code. */
+/* Secure backend request boundary. Never put provider API keys in browser code. */
 (function (root) {
   'use strict';
   const config = root.AI_CREATOR_CONFIG || {};
@@ -9,9 +9,7 @@
     try { parsed = new URL(baseUrl, root.location.origin); }
     catch (error) { throw new Error('The configured API address is invalid.'); }
     if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('The API address must use HTTP or HTTPS.');
-    let normalized = parsed.href;
-    if (normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-    return normalized;
+    return parsed.href.replace(/\/$/, '');
   }
   async function request(path, options) {
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
@@ -22,14 +20,23 @@
     if (settings.body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     const response = await fetch(getBaseUrl() + path, {
       method: settings.method || (settings.body === undefined ? 'GET' : 'POST'),
-      headers: headers,
+      headers,
       body: settings.body === undefined ? undefined : JSON.stringify(settings.body),
-      credentials: 'include',
+      credentials: 'omit',
       mode: 'cors'
     });
-    if (!response.ok) throw new Error('Backend request failed with status ' + response.status + '.');
     if (response.status === 204) return null;
-    return response.json();
+    let data;
+    try { data = await response.json(); }
+    catch (error) {
+      if (!response.ok) throw new Error('The backend returned an unreadable error (HTTP ' + response.status + ').');
+      throw new Error('The backend returned an invalid response.');
+    }
+    if (!response.ok) {
+      const message = data && typeof data.error === 'string' ? data.error : '';
+      throw new Error(message || ('Backend request failed with status ' + response.status + '.'));
+    }
+    return data;
   }
-  root.ToolkitApi = Object.freeze({isConfigured: Boolean(baseUrl), request: request});
+  root.ToolkitApi = Object.freeze({ isConfigured: Boolean(baseUrl), request });
 })(window);
