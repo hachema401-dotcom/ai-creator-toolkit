@@ -40,7 +40,7 @@ export default {
     }
 
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ ok: true, service: "AI Creator Toolkit", aiBinding: Boolean(env.AI) });
+      return json({ ok: true, service: "AI Creator Toolkit", aiBinding: Boolean(env.AI), chatLimiter: Boolean(env.CHAT_LIMITER) });
     }
 
     if (url.pathname === "/assistant/chat" && request.method === "POST") {
@@ -55,20 +55,20 @@ export default {
         return json({ error: "Content-Type must be application/json." }, 415);
       }
       const declaredLength = Number(request.headers.get("Content-Length") || 0);
-      if (declaredLength > 8000) return json({ error: "Message is too large." }, 413);
+      if (declaredLength > 16000) return json({ error: "Message is too large." }, 413);
 
       let body;
       try {
         const raw = await request.text();
-        if (raw.length > 8000) return json({ error: "Message is too large." }, 413);
+        if (raw.length > 12000) return json({ error: "Message is too large." }, 413);
         body = JSON.parse(raw);
       } catch {
         return json({ error: "Invalid JSON body." }, 400);
       }
 
       const message = typeof body?.message === "string" ? body.message.trim() : "";
-      if (!message || message.length > 2000) {
-        return json({ error: "Enter a message of 1–2,000 characters." }, 400);
+      if (!message || message.length > 4000) {
+        return json({ error: "Enter a message of 1–4,000 characters." }, 400);
       }
       let context = "";
       try {
@@ -114,6 +114,6 @@ export default {
     }
 
     if (url.pathname === "/assistant/chat") return json({ error: "Method not allowed." }, 405);
-    return env.ASSETS.fetch(request);
+    return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found.", { status: 404 });
   }
 };
