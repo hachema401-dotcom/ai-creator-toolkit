@@ -135,7 +135,7 @@ function renderAssistantStatus(){
  }).catch(function(){if(checkId!==assistantStatusCheck)return;status.textContent='Backend unavailable · check Worker settings';status.classList.toggle('assistant-status-ready',false)});
 }
 function scrollAssistantToBottom(){
- const area=document.getElementById('assistantMessages');if(area)area.scrollTo({top:area.scrollHeight,behavior:'smooth'});
+ const area=document.getElementById('assistantMessages');if(area){if(typeof area.scrollTo==='function')area.scrollTo({top:area.scrollHeight,behavior:'smooth'});else area.scrollTop=area.scrollHeight;}
 }
 function appendAssistantMessage(role,message,options){
  const area=document.getElementById('assistantMessages'),article=document.createElement('article');
