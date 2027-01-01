@@ -372,3 +372,41 @@ test('API health check verifies the live AI and rate-limit bindings', async () =
   vm.runInNewContext(read('assets/js/services/api-client.js'), { window, URL, Headers, fetch });
   assert.equal(await window.ToolkitApi.checkHealth(), true);
 });
+
+
+test('Worker module loads and exposes health and CORS endpoints', async () => {
+  const worker = (await import('data:text/javascript;base64,' + Buffer.from(read('worker.js')).toString('base64'))).default;
+  const health = await worker.fetch(new Request('https://api.example.test/api/health'), {
+    AI: {}, CHAT_LIMITER: {}, DB: {}, MEDIA: null
+  });
+  assert.equal(health.status, 200);
+  const healthBody = await health.json();
+  assert.equal(healthBody.aiBinding, true);
+  assert.equal(healthBody.databaseBinding, true);
+  assert.equal(healthBody.mediaBinding, false);
+
+  const preflight = await worker.fetch(new Request('https://api.example.test/media/upload', {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://hachema401-dotcom.github.io',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'content-type,x-file-name'
+    }
+  }), {});
+  assert.equal(preflight.status, 204);
+  assert.match(preflight.headers.get('Access-Control-Allow-Headers'), /X-File-Name/);
+});
+
+test('Worker protects cloud workspace routes and reports missing R2 binding clearly', async () => {
+  const worker = (await import('data:text/javascript;base64,' + Buffer.from(read('worker.js')).toString('base64'))).default;
+  const workspace = await worker.fetch(new Request('https://api.example.test/workspace', {
+    headers: { Origin: 'https://hachema401-dotcom.github.io' }
+  }), { DB: {} });
+  assert.equal(workspace.status, 401);
+
+  const media = await worker.fetch(new Request('https://api.example.test/media', {
+    headers: { Origin: 'https://hachema401-dotcom.github.io' }
+  }), { DB: {}, MEDIA: null });
+  assert.equal(media.status, 503);
+  assert.match((await media.json()).error, /not configured/i);
+});
