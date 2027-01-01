@@ -1,6 +1,18 @@
 name = "ai-creator-toolkit-assistant"
-main = "backend/worker.js"
+main = "worker.js"
 compatibility_date = "2026-12-31"
+workers_dev = true
 
-# Configure APP_ORIGIN and AI_MODEL as Worker variables in the dashboard.
-# Add AI_API_KEY as a Worker secret. Never commit provider secrets here.
+[ai]
+binding = "AI"
+
+[[ratelimits]]
+name = "CHAT_LIMITER"
+namespace_id = "73012027"
+
+[ratelimits.simple]
+limit = 8
+period = 60
+
+# The public website is hosted on GitHub Pages. This Worker serves the
+# assistant API and config endpoint; it does not need to host the frontend.
