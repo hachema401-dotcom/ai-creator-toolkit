@@ -23,10 +23,7 @@ const pendingSyncStorageKey='aiCreatorToolkit.pendingCloudSync.v1';
 function readArray(key){return window.ToolkitStorage.readArray(key)}
 function writeArray(key,items){
  const saved=window.ToolkitStorage.writeArray(key,items);
- if(saved&&currentUser){
-  const collection=Object.keys(workspaceStorageMap).find(function(name){return workspaceStorageMap[name]===key});
-  if(collection)syncWorkspaceCollection(collection,items);
- }
+ if(saved&&currentUser)syncAllWorkspaceCollections();
  return saved;
 }
 function safeHttpUrl(value){if(!value)return '';try{const url=new URL(value,window.location.href);return ['http:','https:'].includes(url.protocol)?url.href:''}catch(error){return ''}}
@@ -38,7 +35,7 @@ function writeCharacters(items){return writeArray(characterStoreKey,items)}
 function readProjects(){return readArray(storeKey)}
 function writeProjects(items){return writeArray(storeKey,items)}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function goTo(page){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page)});const target=document.getElementById('page-'+page);if(target)target.classList.add('active');document.getElementById('breadcrumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);window.scrollTo({top:0,behavior:'smooth'});if(page==='dashboard')renderDashboard();if(page==='projects')renderProjects();if(page==='characters'){populateProjectOptions();renderCharacters()}if(page==='episodes'){populateEpisodeOptions();renderEpisodes()}if(page==='storyboard')renderStoryboard();if(page==='prompts')renderPrompts();if(page==='assets'){fillEpisodeSelect('assetEpisode',true);renderAssets()}if(page==='publishing'){fillEpisodeSelect('releaseEpisode',false);renderReleases()}if(page==='assistant')renderAssistantStatus()}
+function goTo(page){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page)});const target=document.getElementById('page-'+page);if(target)target.classList.add('active');document.getElementById('breadcrumb').textContent=page.charAt(0).toUpperCase()+page.slice(1);window.scrollTo({top:0,behavior:'smooth'});if(page==='dashboard')renderDashboard();if(page==='projects')renderProjects();if(page==='characters'){populateProjectOptions();renderCharacters()}if(page==='episodes'){populateEpisodeOptions();renderEpisodes()}if(page==='storyboard')renderStoryboard();if(page==='prompts')renderPrompts();if(page==='assets'){fillEpisodeSelect('assetEpisode',true);renderAssets();renderMediaLibrary()}if(page==='publishing'){fillEpisodeSelect('releaseEpisode',false);renderReleases()}if(page==='assistant')renderAssistantStatus()}
 document.querySelectorAll('[data-page]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.page)})});
 document.querySelectorAll('[data-go]').forEach(function(button){button.addEventListener('click',function(){goTo(button.dataset.go)})});
 const form=document.getElementById('projectForm');
@@ -249,6 +246,7 @@ function syncWorkspaceCollection(collection,records){
 }
 function syncAllWorkspaceCollections(snapshot){
  const data=snapshot||localWorkspaceSnapshot();
+ window.localStorage.setItem(pendingSyncStorageKey,'1');
  let chain=syncQueue;
  Object.keys(workspaceStorageMap).forEach(function(collection){
   chain=chain.then(function(){
@@ -276,7 +274,74 @@ function hydrateLocalWorkspace(collections){
 }
 function renderFullWorkspace(){
  renderDashboard();renderProjects();renderCharacters();renderEpisodes();renderStoryboard();
- renderPrompts();renderAssets();renderReleases();restoreAssistantHistory();renderAssistantStatus();
+ renderPrompts();renderAssets();renderReleases();restoreAssistantHistory();renderAssistantStatus();renderMediaLibrary();
+}
+function getAppRoot(){return typeof document.querySelector==='function'?document.querySelector('.app'):null;}
+function formatMediaSize(bytes){
+ const size=Number(bytes)||0;
+ if(size<1024)return size+' B';
+ if(size<1024*1024)return (size/1024).toFixed(1)+' KB';
+ return (size/(1024*1024)).toFixed(1)+' MB';
+}
+async function renderMediaLibrary(){
+ const list=document.getElementById('mediaLibrary');
+ const status=document.getElementById('mediaStatus');
+ if(!list||!currentUser||!window.ToolkitApi)return;
+ list.innerHTML='<p class="notice">Loading your private media library…</p>';
+ try{
+  const result=await window.ToolkitApi.request('/media');
+  const files=Array.isArray(result.files)?result.files:[];
+  if(status)status.textContent=files.length+' files · 250 MB storage per account';
+  if(!files.length){list.innerHTML='<div class="empty"><div class="empty-icon">▣</div><strong>Your media library is empty</strong><p>Upload a reference image, video, audio track or PDF to get started.</p></div>';return}
+  list.innerHTML=files.map(function(file){
+   return '<article class="media-item"><div class="media-item-info"><strong>'+escapeHtml(file.name)+'</strong><small>'+escapeHtml(file.type)+' · '+formatMediaSize(file.size)+'</small></div><div class="media-item-actions"><button class="secondary" type="button" data-download-media="'+escapeHtml(file.id)+'">Download</button><button class="secondary" type="button" data-delete-media="'+escapeHtml(file.id)+'">Delete</button></div></article>';
+  }).join('');
+  list.querySelectorAll('[data-download-media]').forEach(function(button){
+   button.addEventListener('click',async function(){
+    button.disabled=true;
+    try{
+     const file=files.find(function(item){return item.id===button.dataset.downloadMedia});
+     const blob=await window.ToolkitApi.requestFile('/media/'+button.dataset.downloadMedia);
+     const objectUrl=URL.createObjectURL(blob);
+     const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=file?file.name:'download';
+     document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(objectUrl);
+    }catch(error){window.alert(error.message||'Could not download this file.')}
+    finally{button.disabled=false}
+   });
+  });
+  list.querySelectorAll('[data-delete-media]').forEach(function(button){
+   button.addEventListener('click',async function(){
+    const file=files.find(function(item){return item.id===button.dataset.deleteMedia});
+    if(!window.confirm('Delete '+(file?file.name:'this file')+' from your cloud media library?'))return;
+    button.disabled=true;
+    try{await window.ToolkitApi.request('/media/'+button.dataset.deleteMedia,{method:'DELETE'});await renderMediaLibrary()}
+    catch(error){window.alert(error.message||'Could not delete this file.');button.disabled=false}
+   });
+  });
+ }catch(error){
+  if(status)status.textContent=error.message||'Media library unavailable';
+  list.innerHTML='<p class="notice">Cloud media storage is not enabled yet. You can still use the rest of your workspace.</p>';
+ }
+}
+function initializeMediaUploads(){
+ const form=document.getElementById('mediaUploadForm');
+ if(!form)return;
+ form.addEventListener('submit',async function(event){
+  event.preventDefault();
+  const input=document.getElementById('mediaFile');
+  const status=document.getElementById('mediaUploadMessage');
+  const button=document.getElementById('mediaUploadButton');
+  const file=input.files&&input.files[0];
+  if(!file){status.textContent='Choose a file first.';return}
+  if(file.size>25*1024*1024){status.textContent='Each file must be 25 MB or smaller.';return}
+  button.disabled=true;status.textContent='Uploading '+file.name+'…';
+  try{
+   await window.ToolkitApi.requestBinary('/media/upload',file);
+   input.value='';status.textContent='Upload complete. Your file is stored privately in your account.';
+   await renderMediaLibrary();
+  }catch(error){status.textContent=error.message||'Upload failed. Please try again.'}
+  finally{button.disabled=false}
+ });
 }
 let authMode='login';
 function setAuthMode(mode){
@@ -308,7 +373,7 @@ async function finishAuthentication(user){
 function showAuthenticatedWorkspace(user){
  currentUser=user;
  document.getElementById('authGate').hidden=true;
- document.querySelector('.app').classList.remove('auth-locked');
+ const appRoot=getAppRoot();if(appRoot)appRoot.classList.remove('auth-locked');
  const email=user.email||'Creator';
  document.getElementById('accountLabel').textContent=email;
  document.getElementById('accountAvatar').textContent=email.charAt(0).toUpperCase();
@@ -343,7 +408,7 @@ async function initializeAuthentication(){
    window.alert('Could not securely sign out. Please try again.');return;
   }
   currentUser=null;clearLocalWorkspace();window.localStorage.setItem(lastUserStorageKey,'signed-out');
-  document.querySelector('.app').classList.add('auth-locked');gate.hidden=false;
+  const appRoot=getAppRoot();if(appRoot)appRoot.classList.add('auth-locked');gate.hidden=false;
   document.getElementById('authForm').reset();setAuthMode('login');
  });
  gate.hidden=true;
@@ -351,9 +416,10 @@ async function initializeAuthentication(){
   const result=await window.ToolkitApi.request('/auth/me');
   await finishAuthentication(result.user);
  }catch(error){
-  currentUser=null;gate.hidden=false;document.querySelector('.app').classList.add('auth-locked');
+  currentUser=null;gate.hidden=false;const appRoot=getAppRoot();if(appRoot)appRoot.classList.add('auth-locked');
   setWorkspaceStatus('● Sign in required',false);
  }
 }
 
+initializeMediaUploads();
 initializeAuthentication();
