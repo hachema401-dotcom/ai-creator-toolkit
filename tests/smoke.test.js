@@ -290,3 +290,78 @@ test('project form controls have one event listener each', () => {
   assert.equal((app.match(/getElementById\('showProjectForm'\)\.addEventListener/g) || []).length, 1);
   assert.equal((app.match(/getElementById\('cancelProject'\)\.addEventListener/g) || []).length, 1);
 });
+
+
+test('application initializes fully and registers a working assistant submit handler', async () => {
+  const elements = new Map();
+  function getElement(id) {
+    if (!elements.has(id)) {
+      const listeners = {};
+      elements.set(id, {
+        id, value: '', textContent: '', innerHTML: '', disabled: false, checked: false,
+        dataset: {}, files: [], style: {}, className: '',
+        classList: { add() {}, remove() {}, toggle() {} },
+        addEventListener(type, callback) { (listeners[type] ||= []).push(callback); },
+        listeners,
+        focus() {},
+        appendChild() {},
+        querySelector(selector) { return getElement(id + ':' + selector); },
+        querySelectorAll() { return []; },
+        remove() {},
+        click() {}
+      });
+    }
+    return elements.get(id);
+  }
+  const document = {
+    getElementById: getElement,
+    querySelectorAll() { return []; },
+    createElement(tag) { return getElement('created:' + tag); },
+    body: { appendChild() {} }
+  };
+  let sentMessage = '';
+  const window = {
+    location: { href: 'https://hachema401-dotcom.github.io/ai-creator-toolkit/', origin: 'https://hachema401-dotcom.github.io' },
+    scrollTo() {},
+    confirm() { return false; },
+    alert() {},
+    ToolkitStorage: {
+      readArray() { return []; },
+      writeArray() { return true; },
+      replaceArrays() { return true; },
+      validateRecordArray() {}
+    },
+    ToolkitApi: { isConfigured: true, checkHealth: async () => true },
+    ToolkitAssistant: {
+      async sendMessage(message) { sentMessage = message; return 'Test reply'; }
+    }
+  };
+
+  assert.doesNotThrow(() => vm.runInNewContext(read('assets/js/app.js'), {
+    window, document, console, URL, Date, Set, Map, Blob
+  }));
+  const form = getElement('assistantForm');
+  assert.equal(form.listeners.submit.length, 1, 'assistant submit handler must register after app initialization');
+  const input = getElement('assistantInput');
+  input.value = 'Hello from the test';
+  let prevented = false;
+  form.listeners.submit[0]({ preventDefault() { prevented = true; } });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(prevented, true);
+  assert.equal(input.value, '');
+  assert.equal(sentMessage, 'Hello from the test', 'form submission must reach the assistant client');
+});
+
+
+test('API health check verifies the live AI and rate-limit bindings', async () => {
+  const window = {
+    AI_CREATOR_CONFIG: { apiBaseUrl: 'https://api.example.test' },
+    location: { origin: 'https://toolkit.example' }
+  };
+  const fetch = async () => ({
+    ok: true, status: 200,
+    json: async () => ({ ok: true, aiBinding: true, chatLimiter: true })
+  });
+  vm.runInNewContext(read('assets/js/services/api-client.js'), { window, URL, Headers, fetch });
+  assert.equal(await window.ToolkitApi.checkHealth(), true);
+});
