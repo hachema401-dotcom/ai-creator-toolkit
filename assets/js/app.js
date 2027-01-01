@@ -422,4 +422,10 @@ async function initializeAuthentication(){
 }
 
 initializeMediaUploads();
-initializeAuthentication();
+function initializeLocalWorkspace(){
+ currentUser=null;
+ const appRoot=getAppRoot();if(appRoot)appRoot.classList.remove('auth-locked');
+ setWorkspaceStatus('● Local workspace',false);
+ renderFullWorkspace();
+}
+initializeLocalWorkspace();
