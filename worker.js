@@ -284,7 +284,8 @@ export default {
       if (Number(usage?.used_bytes || 0) + size > 250 * 1024 * 1024) {
         return json({ error: "Your media library has reached its 250 MB storage limit." }, 413);
       }
-      const rawName = request.headers.get("X-File-Name") || "upload";
+      let rawName = request.headers.get("X-File-Name") || "upload";
+      try { rawName = decodeURIComponent(rawName); } catch (error) {}
       const fileName = rawName.split("/").join("_").split(String.fromCharCode(92)).join("_").split(String.fromCharCode(13)).join("_").split(String.fromCharCode(10)).join("_").trim().slice(0, 180) || "upload";
       const id = crypto.randomUUID();
       const objectKey = user.id + "/" + id;
